@@ -28,14 +28,9 @@ data Player = Player { playerShape  :: Shape
                      , playerSpeedX :: Float
                      , playerSpeedY :: Float }
 
-walkSpeed :: Float
-walkSpeed = 240
-
-jumpSpeed :: Float
-jumpSpeed = 240
-
-gravity :: Float
-gravity = -240
+walkSpeed = 240 :: Float
+jumpSpeed = 240 :: Float
+gravity = -240 :: Float
 
 initWorld :: World
 initWorld = World initPlayer floor initInputState

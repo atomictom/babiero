@@ -5,13 +5,15 @@ import           Shape
 import           World
 
 drawPlayer :: Shape -> Gloss.Picture
-drawPlayer (Shape x y _ height) = Gloss.Translate x y (avatar height)
+drawPlayer shape = Gloss.Translate (posX shape) (posY shape) (avatar (height shape))
   where
     avatar :: Float -> Gloss.Picture
     avatar = Gloss.Circle
 
 drawPlatform :: Shape -> Gloss.Picture
-drawPlatform (Shape x y width height) = Gloss.Translate x y (Gloss.rectangleSolid width height)
+drawPlatform shape = Gloss.Translate (posX shape) (posY shape) platform
+  where
+    platform = Gloss.rectangleSolid (width shape) (height shape)
 
 drawWorld :: World -> Gloss.Picture
 drawWorld world = Gloss.pictures [ drawPlatform (platformShape (platform world))
