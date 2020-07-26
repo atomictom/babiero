@@ -3,25 +3,42 @@ module Main where
 import qualified Graphics.Gloss                       as Gloss
 import qualified Graphics.Gloss.Interface.IO.Interact as Interact
 
-data Player = Player { posX   :: Float
-                     , posY   :: Float
-                     , speedX :: Float
-                     , speedY :: Float }
-
 data Input = Input { left :: Bool, right :: Bool, jump :: Bool}
 data Direction = MoveLeft | MoveRight | Stay
 
-data World = World { player :: Player, inputState :: Input }
+data Shape = Shape { posX   :: Float
+                   , posY   :: Float
+                   , width  :: Float
+                   , height :: Float }
+newtype Platform = Platform { platformShape :: Shape }
+data Player = Player { playerShape  :: Shape
+                     , playerSpeedX :: Float
+                     , playerSpeedY :: Float }
 
+data World = World { player     :: Player
+                   , platform   :: Platform
+                   , inputState :: Input }
+
+top :: Shape -> Float
+top shape = posY shape + (height shape / 2)
+
+bottom :: Shape -> Float
+bottom shape = posY shape - (height shape / 2)
 
 draw :: World -> Gloss.Picture
-draw (World player _) = Gloss.Translate (posX player) (posY player) avatar
+draw world = Gloss.pictures [ drawPlatform (platformShape (platform world))
+                            , drawPlayer (playerShape (player world)) ]
   where
-    avatar = Gloss.Circle 40
+    avatar :: Float -> Gloss.Picture
+    avatar = Gloss.Circle
+    drawPlayer :: Shape -> Gloss.Picture
+    drawPlayer (Shape x y _ height) = Gloss.Translate x y (avatar height)
+    drawPlatform :: Shape -> Gloss.Picture
+    drawPlatform (Shape x y width height) = Gloss.Translate x y (Gloss.rectangleSolid width height)
 
 
 handleInput :: Interact.Event -> World -> World
-handleInput (Interact.EventKey key state _ _) (World p input) = World p (process key state input)
+handleInput (Interact.EventKey key state _ _) world = world { inputState = process key state (inputState world) }
   where
     process :: Interact.Key -> Interact.KeyState -> Input -> Input
     process (Interact.Char 'a') state input = input { left = keyDown state }
@@ -33,41 +50,36 @@ handleInput (Interact.EventKey key state _ _) (World p input) = World p (process
     keyDown Interact.Down = True
 handleInput _ world = world
 
-
 update :: Float -> World -> World
-update time world@(World player input) = world { player = tickPlayer (updatePlayerFromInput input player) }
+update time world = world { player = tickPlayer (updatePlayerFromInput (inputState world) (player world)) }
   where
     updatePlayerFromInput :: Input -> Player -> Player
-    updatePlayerFromInput input player = jumpPlayer input (walkPlayer (getDirection input) player)
+    updatePlayerFromInput input player = jumpPlayer input (walkPlayer (getDirection input) player) (platform world)
     tickPlayer :: Player -> Player
-    tickPlayer = normalizePlayer . movePlayer . applyGravity
+    tickPlayer = applyGravity . movePlayer
     applyGravity :: Player -> Player
     applyGravity player
-      | playerGrounded player && speedY player < 0 = player { speedY = 0 }
-      | otherwise = player { speedY = speedY player + (gravity * time) }
+      | playerGrounded player (platform world) = player { playerSpeedY = 0 }
+      | otherwise = player { playerSpeedY = playerSpeedY player + (gravity * time) }
     movePlayer :: Player -> Player
-    movePlayer player = player { posX = posX player + (speedX player * time)
-                               , posY = posY player + (speedY player * time) }
-    normalizePlayer :: Player -> Player
-    normalizePlayer player
-      | posY player < 0 = player { posY = 0 }
-      | otherwise = player
+    movePlayer player = let shape = playerShape player in
+                        player { playerShape = shape { posX = posX shape + (playerSpeedX player * time)
+                                                     , posY = posY shape + (playerSpeedY player * time) } }
     getDirection :: Input -> Direction
     getDirection (Input True False _) = MoveLeft
     getDirection (Input False True _) = MoveRight
     getDirection _                    = Stay
     walkPlayer :: Direction -> Player -> Player
-    walkPlayer Stay p           = p { speedX = 0 }
-    -- walkPlayer MoveLeft player = player { posX = posX player - (time * speedX) }
-    walkPlayer MoveLeft player  = player { speedX = -walkSpeed }
-    walkPlayer MoveRight player = player { speedX = walkSpeed }
-    playerGrounded :: Player -> Bool
-    playerGrounded player = posY player < 1
-    jumpPlayer :: Input -> Player -> Player
-    jumpPlayer (Input _ _ True) player
-      | playerGrounded player = player { speedY = jumpSpeed }
+    walkPlayer Stay player      = player { playerSpeedX = 0 }
+    walkPlayer MoveLeft player  = player { playerSpeedX = -walkSpeed }
+    walkPlayer MoveRight player = player { playerSpeedX = walkSpeed }
+    playerGrounded :: Player -> Platform -> Bool
+    playerGrounded player platform = bottom (playerShape player) - top (platformShape platform) < 1
+    jumpPlayer :: Input -> Player -> Platform -> Player
+    jumpPlayer (Input _ _ True) player platform
+      | playerGrounded player platform = player { playerSpeedY = jumpSpeed }
       | otherwise = player
-    jumpPlayer _ p = p
+    jumpPlayer _ p _ = p
     walkSpeed :: Float
     walkSpeed = 240
     jumpSpeed :: Float
@@ -76,12 +88,22 @@ update time world@(World player input) = world { player = tickPlayer (updatePlay
     gravity = -240
 
 initWorld :: World
-initWorld = World initPlayer initInputState
+initWorld = World initPlayer floor initInputState
   where
     initPlayer :: Player
-    initPlayer = Player 0 0 0 0
+    initPlayer = Player { playerShape = Shape { posX = 20
+                                              , posY = 200
+                                              , width = 20
+                                              , height = 20 }
+                        , playerSpeedX = 0
+                        , playerSpeedY = 0 }
     initInputState :: Input
     initInputState = Input False False False
+    floor :: Platform
+    floor = Platform { platformShape = Shape { posX = 0
+                                             , posY = 0
+                                             , width = 200
+                                             , height = 5 } }
 
 
 main :: IO ()
