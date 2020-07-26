@@ -17,4 +17,3 @@ top shape = posY shape + (height shape / 2)
 
 bottom :: Shape -> Float
 bottom shape = posY shape - (height shape / 2)
-
