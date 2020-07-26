@@ -61,7 +61,7 @@ getDirection (PlayerCmds False True _) = MoveRight
 getDirection _                         = Stay
 
 playerGrounded :: Player -> Platform -> Bool
-playerGrounded player platform = bottom (playerShape player) - top (platformShape platform) < 1
+playerGrounded player platform = collided (playerShape player) (platformShape platform)
 
 jumpPlayer :: PlayerCmds -> Player -> Platform -> Player
 jumpPlayer (PlayerCmds _ _ True) player platform
