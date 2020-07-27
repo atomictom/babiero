@@ -1,5 +1,6 @@
 module Input (handleInput) where
 
+import           Control.Lens
 import qualified Graphics.Gloss.Interface.IO.Interact as Interact
 import           World
 
@@ -14,5 +15,5 @@ process (Interact.Char 'w') state input = input { jump = keyDown state }
 process _ _ input                       = input
 
 handleInput :: Interact.Event -> World -> World
-handleInput (Interact.EventKey key state _ _) world = world { commands = process key state (commands world) }
+handleInput (Interact.EventKey key state _ _) world = commands .~ process key state (world^.commands) $ world
 handleInput _ world = world

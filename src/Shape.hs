@@ -1,5 +1,11 @@
+{-# LANGUAGE TemplateHaskell #-}
+
 module Shape
     ( Shape(Shape)
+    , _posX
+    , _posY
+    , _width
+    , _height
     , posX
     , posY
     , width
@@ -7,16 +13,19 @@ module Shape
     , collided
     ) where
 
-data Shape = Shape { width  :: Float
-                   , height :: Float
-                   , posX   :: Float
-                   , posY   :: Float }
+import           Control.Lens
+
+data Shape = Shape { _width  :: Float
+                   , _height :: Float
+                   , _posX   :: Float
+                   , _posY   :: Float }
+$(makeLenses ''Shape)
 
 top :: Shape -> Float
-top shape = posY shape + (height shape / 2)
+top shape = shape^.posY + (shape^.height / 2)
 
 bottom :: Shape -> Float
-bottom shape = posY shape - (height shape / 2)
+bottom shape = shape^.posY - (shape^.height / 2)
 
 collided :: Shape -> Shape -> Bool
 collided s1 s2 = bottom s1 - top s2 < 1
