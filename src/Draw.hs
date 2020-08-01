@@ -9,7 +9,7 @@ drawPlayer :: Shape -> Gloss.Picture
 drawPlayer shape = Gloss.Translate (shape^.posX) (shape^.posY) (avatar (shape^.height))
   where
     avatar :: Float -> Gloss.Picture
-    avatar = Gloss.Circle
+    avatar height = Gloss.Circle (height / 2)
 
 drawPlatform :: Shape -> Gloss.Picture
 drawPlatform shape = Gloss.Translate (shape^.posX) (shape^.posY) platform
@@ -17,6 +17,7 @@ drawPlatform shape = Gloss.Translate (shape^.posX) (shape^.posY) platform
     platform = Gloss.rectangleSolid (shape^.width) (shape^.height)
 
 drawWorld :: World -> Gloss.Picture
-drawWorld world = Gloss.pictures [ drawPlatform (world^.platform.platformShape)
-                                 , drawPlayer (world^.player.playerShape) ]
-
+drawWorld world = Gloss.pictures $ drawPlatforms ++ [drawPlayer (world^.player.playerShape)]
+  where
+    drawPlatforms :: [Gloss.Picture]
+    drawPlatforms = map (drawPlatform . view platformShape) (world^.platforms)

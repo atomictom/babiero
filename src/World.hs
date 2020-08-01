@@ -7,7 +7,7 @@ module World
     , updateWorld
     , playerShape
     , player
-    , platform
+    , platforms
     , platformShape
     , commands
     , left
@@ -31,9 +31,9 @@ $(makeLenses ''Platform)
 data PlayerCmds = PlayerCmds { left :: Bool, right :: Bool, jump :: Bool}
 data Direction = MoveLeft | MoveRight | Stay
 
-data World = World { _player   :: Player
-                   , _platform :: Platform
-                   , _commands :: PlayerCmds }
+data World = World { _player    :: Player
+                   , _platforms :: [Platform]
+                   , _commands  :: PlayerCmds }
 $(makeLenses ''World)
 
 walkSpeed = 240 :: Float
@@ -41,7 +41,7 @@ jumpSpeed = 240 :: Float
 gravity = -240 :: Float
 
 initWorld :: World
-initWorld = World initPlayer floor initInputState
+initWorld = World initPlayer [floor, floatingPlatform] initInputState
   where
     initInputState :: PlayerCmds
     initInputState = PlayerCmds False False False
@@ -57,42 +57,59 @@ initWorld = World initPlayer floor initInputState
                                               , _posY = 0
                                               , _width = 200
                                               , _height = 5 } }
+    floatingPlatform :: Platform
+    floatingPlatform = Platform { _platformShape = Shape { _posX = -100
+                                                         , _posY = 90
+                                                         , _width = 200
+                                                         , _height = 5 } }
 
-getDirection :: PlayerCmds -> Direction
-getDirection (PlayerCmds True False _) = MoveLeft
-getDirection (PlayerCmds False True _) = MoveRight
-getDirection _                         = Stay
 
-tickPlayer :: Float -> Platform -> Player -> Player
-tickPlayer time platform = applyGravity time platform . movePlayer time
+tickPlayer :: Float -> [Platform] -> Player -> Player
+tickPlayer time platforms = applyGravity time platforms . movePlayer time
 
-playerGrounded :: Player -> Platform -> Bool
-playerGrounded player platform = collided (player^.playerShape) (platform^.platformShape)
+collidedWithPlatform :: Player -> Platform -> Bool
+collidedWithPlatform player platform = collided (player^.playerShape) (platform^.platformShape)
 
-jumpPlayer :: PlayerCmds -> Player -> Platform -> Player
-jumpPlayer (PlayerCmds _ _ True) player platform
-  | playerGrounded player platform = player & playerSpeedY .~ jumpSpeed
+playerGrounded :: [Platform] -> Player -> Bool
+playerGrounded platforms player = any (collidedWithPlatform player) platforms
+
+-- playerVerticalCollision :: [Platform] -> Player -> Bool
+-- playerVerticalCollision = platforms player = any (collidedWithPlatform player)
+
+
+
+jumpPlayer :: PlayerCmds -> [Platform] -> Player -> Player
+jumpPlayer (PlayerCmds _ _ True) platforms player
+  | playerGrounded platforms player = player & playerSpeedY .~ jumpSpeed
   | otherwise = player
-jumpPlayer _ p _ = p
+jumpPlayer _ _ p = p
 
-walkPlayer :: Direction -> Player -> Player
-walkPlayer Stay player      = player & playerSpeedX .~ 0
-walkPlayer MoveLeft player  = player & playerSpeedX .~ -walkSpeed
-walkPlayer MoveRight player = player & playerSpeedX .~ walkSpeed
+walkPlayer :: PlayerCmds -> [Platform] -> Player -> Player
+walkPlayer cmds _ player = changeSpeed (getDirection cmds) player
+  where
+    changeSpeed :: Direction -> Player -> Player
+    changeSpeed Stay player      = player & playerSpeedX .~ 0
+    changeSpeed MoveLeft player  = player & playerSpeedX .~ -walkSpeed
+    changeSpeed MoveRight player = player & playerSpeedX .~ walkSpeed
+    getDirection :: PlayerCmds -> Direction
+    getDirection (PlayerCmds True False _) = MoveLeft
+    getDirection (PlayerCmds False True _) = MoveRight
+    getDirection _                         = Stay
 
 movePlayer :: Float -> Player -> Player
 movePlayer time player = player
                        & playerShape.posX +~ player^.playerSpeedX * time
                        & playerShape.posY +~ player^.playerSpeedY * time
 
-applyGravity :: Float -> Platform -> Player -> Player
-applyGravity time platform player
-  | playerGrounded player platform = player & playerSpeedY .~ 0
+applyGravity :: Float -> [Platform] -> Player -> Player
+applyGravity time platforms player
+  | playerGrounded platforms player = player & playerSpeedY .~ 0
   | otherwise = player & playerSpeedY .~ player^.playerSpeedY + (gravity * time)
 
 updateWorld :: Float -> World -> World
 updateWorld time world = let updatedPlayer = updatePlayerFromInput (world^.commands) (world^.player) in world
-                       & player .~ tickPlayer time (world^.platform) updatedPlayer
+                       & player .~ tickPlayer time (world^.platforms) updatedPlayer
   where
     updatePlayerFromInput :: PlayerCmds -> Player -> Player
-    updatePlayerFromInput input player = jumpPlayer input (walkPlayer (getDirection input) player) (world^.platform)
+    updatePlayerFromInput cmds player = let plats = (world^.platforms) in
+                                        jumpPlayer cmds plats (walkPlayer cmds plats player)
