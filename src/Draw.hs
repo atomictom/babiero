@@ -2,22 +2,28 @@ module Draw (drawWorld) where
 
 import           Control.Lens
 import qualified Graphics.Gloss as Gloss
-import           Shape
+import           Object
 import           World
 
-drawPlayer :: Shape -> Gloss.Picture
-drawPlayer shape = Gloss.Translate (shape^.posX) (shape^.posY) (avatar (shape^.height))
+translateFromWorldSpace :: Object -> Gloss.Picture -> Gloss.Picture
+translateFromWorldSpace obj = Gloss.Translate x y
+  where
+    x = obj^.posX + (obj^.width / 2)
+    y = obj^.posY + (obj^.height / 2)
+
+drawPlayer :: Object -> Gloss.Picture
+drawPlayer obj = translateFromWorldSpace obj (avatar (obj^.height))
   where
     avatar :: Float -> Gloss.Picture
     avatar height = Gloss.Circle (height / 2)
 
-drawPlatform :: Shape -> Gloss.Picture
-drawPlatform shape = Gloss.Translate (shape^.posX) (shape^.posY) platform
+drawPlatform :: Object -> Gloss.Picture
+drawPlatform obj = translateFromWorldSpace obj platform
   where
-    platform = Gloss.rectangleSolid (shape^.width) (shape^.height)
+    platform = Gloss.rectangleSolid (obj^.width) (obj^.height)
 
 drawWorld :: World -> Gloss.Picture
-drawWorld world = Gloss.pictures $ drawPlatforms ++ [drawPlayer (world^.player.playerShape)]
+drawWorld world = Gloss.pictures $ drawPlatforms ++ [drawPlayer (world^.player.playerObject)]
   where
     drawPlatforms :: [Gloss.Picture]
-    drawPlatforms = map (drawPlatform . view platformShape) (world^.platforms)
+    drawPlatforms = map (drawPlatform . view platformObject) (world^.platforms)

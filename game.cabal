@@ -4,7 +4,7 @@ cabal-version: 1.12
 --
 -- see: https://github.com/sol/hpack
 --
--- hash: 518e7546314b544a9893af7453ec354a527bc7a5d40189f48b728b697adaf962
+-- hash: fd1162b6a941d24deb66f6dac04872ffe238be8bd376b5d4ac885698e130f4e8
 
 name:           game
 version:        0.1.0.0
@@ -30,7 +30,6 @@ library
       Draw
       Input
       Object
-      Shape
       World
   other-modules:
       Paths_game

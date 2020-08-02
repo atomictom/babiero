@@ -3,7 +3,6 @@ module Main where
 import           Draw
 import qualified Graphics.Gloss as Gloss
 import           Input
-import           Shape
 import           World
 
 main :: IO ()

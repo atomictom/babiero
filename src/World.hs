@@ -1,3 +1,4 @@
+-- {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE TemplateHaskell #-}
 
 module World
@@ -5,10 +6,10 @@ module World
     , World
     , initWorld
     , updateWorld
-    , playerShape
+    , playerObject
     , player
     , platforms
-    , platformShape
+    , platformObject
     , commands
     , left
     , right
@@ -18,14 +19,12 @@ module World
 import           Control.Lens
 import           Control.Monad.State.Strict
 import qualified Graphics.Gloss             as Gloss
-import           Shape
+import           Object
 
-data Player = Player { _playerShape  :: Shape
-                     , _playerSpeedX :: Float
-                     , _playerSpeedY :: Float }
+newtype Player = Player { _playerObject :: Object }
 $(makeLenses ''Player)
 
-newtype Platform = Platform { _platformShape :: Shape }
+newtype Platform = Platform { _platformObject :: Object }
 $(makeLenses ''Platform)
 
 data PlayerCmds = PlayerCmds { left :: Bool, right :: Bool, jump :: Bool}
@@ -36,80 +35,48 @@ data World = World { _player    :: Player
                    , _commands  :: PlayerCmds }
 $(makeLenses ''World)
 
-walkSpeed = 240 :: Float
-jumpSpeed = 240 :: Float
-gravity = -240 :: Float
+walkSpeed = 180 :: Float
+jumpSpeed = 180 :: Float
 
 initWorld :: World
-initWorld = World initPlayer [floor, floatingPlatform] initInputState
+initWorld = World initPlayer [floor, floatingPlatform, verticalPlatform] initInputState
   where
     initInputState :: PlayerCmds
     initInputState = PlayerCmds False False False
     initPlayer :: Player
-    initPlayer = Player { _playerShape = Shape { _posX = 20
-                                               , _posY = 200
-                                               , _width = 20
-                                               , _height = 20 }
-                        , _playerSpeedX = 0
-                        , _playerSpeedY = 0 }
+    initPlayer = Player { _playerObject = staticObject 20 20 20 200 & speedY .~ -100}
     floor :: Platform
-    floor = Platform { _platformShape = Shape { _posX = 0
-                                              , _posY = 0
-                                              , _width = 200
-                                              , _height = 5 } }
+    floor = Platform { _platformObject = staticObject 200 10 0 0 }
     floatingPlatform :: Platform
-    floatingPlatform = Platform { _platformShape = Shape { _posX = -100
-                                                         , _posY = 90
-                                                         , _width = 200
-                                                         , _height = 5 } }
-
-
-tickPlayer :: Float -> [Platform] -> Player -> Player
-tickPlayer time platforms = applyGravity time platforms . movePlayer time
-
-collidedWithPlatform :: Player -> Platform -> Bool
-collidedWithPlatform player platform = collided (player^.playerShape) (platform^.platformShape)
-
-playerGrounded :: [Platform] -> Player -> Bool
-playerGrounded platforms player = any (collidedWithPlatform player) platforms
-
--- playerVerticalCollision :: [Platform] -> Player -> Bool
--- playerVerticalCollision = platforms player = any (collidedWithPlatform player)
-
-
+    floatingPlatform = Platform { _platformObject = staticObject 200 10 (-100) 90 }
+    verticalPlatform :: Platform
+    verticalPlatform = Platform { _platformObject = staticObject 10 200 50 40 }
 
 jumpPlayer :: PlayerCmds -> [Platform] -> Player -> Player
 jumpPlayer (PlayerCmds _ _ True) platforms player
-  | playerGrounded platforms player = player & playerSpeedY .~ jumpSpeed
+  | player^.playerObject.grounded = player & playerObject.speedY .~ jumpSpeed
   | otherwise = player
 jumpPlayer _ _ p = p
 
 walkPlayer :: PlayerCmds -> [Platform] -> Player -> Player
-walkPlayer cmds _ player = changeSpeed (getDirection cmds) player
+walkPlayer cmds _ = changeSpeed (getDirection cmds)
   where
     changeSpeed :: Direction -> Player -> Player
-    changeSpeed Stay player      = player & playerSpeedX .~ 0
-    changeSpeed MoveLeft player  = player & playerSpeedX .~ -walkSpeed
-    changeSpeed MoveRight player = player & playerSpeedX .~ walkSpeed
+    changeSpeed Stay player      = player & playerObject.speedX .~ 0
+    changeSpeed MoveLeft player  = player & playerObject.speedX .~ -walkSpeed
+    changeSpeed MoveRight player = player & playerObject.speedX .~ walkSpeed
     getDirection :: PlayerCmds -> Direction
     getDirection (PlayerCmds True False _) = MoveLeft
     getDirection (PlayerCmds False True _) = MoveRight
     getDirection _                         = Stay
 
-movePlayer :: Float -> Player -> Player
-movePlayer time player = player
-                       & playerShape.posX +~ player^.playerSpeedX * time
-                       & playerShape.posY +~ player^.playerSpeedY * time
-
-applyGravity :: Float -> [Platform] -> Player -> Player
-applyGravity time platforms player
-  | playerGrounded platforms player = player & playerSpeedY .~ 0
-  | otherwise = player & playerSpeedY .~ player^.playerSpeedY + (gravity * time)
-
 updateWorld :: Float -> World -> World
-updateWorld time world = let updatedPlayer = updatePlayerFromInput (world^.commands) (world^.player) in world
-                       & player .~ tickPlayer time (world^.platforms) updatedPlayer
+updateWorld time world = let updatedPlayer = updatePlayerFromInput (world^.commands) (world^.player) in
+                       world
+                       & player.playerObject .~ tick staticObjects (updatedPlayer^.playerObject) time
   where
     updatePlayerFromInput :: PlayerCmds -> Player -> Player
     updatePlayerFromInput cmds player = let plats = (world^.platforms) in
-                                        jumpPlayer cmds plats (walkPlayer cmds plats player)
+                                        walkPlayer cmds plats (jumpPlayer cmds plats player)
+    staticObjects :: [Object]
+    staticObjects = world^..platforms.traverse.platformObject

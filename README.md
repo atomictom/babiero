@@ -8,12 +8,12 @@
 [x] Use lenses.
 [x] Add platforms.
 [x] Fix collisions with AABB.
-[ ] Add vertical collisions for the player.
-[ ] Fix collisions with vectors to prevent clipping.
+[x] Add vertical collisions for the player.
+[x] Fix collisions with to prevent clipping (could be improved...).
+[ ] Add aiming.
 [ ] Make movement use acceleration (less jumpy).
 [ ] Make avatar beautiful.
 [ ] Add debug view (logging) to the screen.
-[ ] Add aiming.
 [ ] Add tiles as entities
 [ ] Add respawn action
 [ ] Kill player when exiting map bounds
