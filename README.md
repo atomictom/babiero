@@ -11,6 +11,8 @@
 [x] Add vertical collisions for the player.
 [x] Fix collisions with to prevent clipping (could be improved...).
 [ ] Add aiming.
+[ ] Add simple gun/bullets.
+[ ] Cull entities out of bounds of the map.
 [ ] Make movement use acceleration (less jumpy).
 [ ] Make avatar beautiful.
 [ ] Add debug view (logging) to the screen.

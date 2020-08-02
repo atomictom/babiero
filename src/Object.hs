@@ -93,6 +93,7 @@ tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic ti
       | c^.side == LeftSide = let (x, y) = c^.vector in (x - widthAdjust - epsilon, y)
       | c^.side == Top = let (x, y) = c^.vector in (x, y + epsilon)
       | c^.side == RightSide = let (x, y) = c^.vector in (x + epsilon, y)
+    -- Necessary for the vector based collision algorithm.
     heightAdjust :: Float
     heightAdjust = 0
     widthAdjust :: Float
@@ -148,8 +149,8 @@ quadrant dynamic static
 
 -- Finds if a dynamic object and a static object will have collided after some
 -- given time step. Returns Nothing if there will be no collision.
-collision :: Object -> Time -> Object -> Maybe Collision
-collision dynamic time static = case quadrant dynamic static of
+vectorCollision :: Object -> Time -> Object -> Maybe Collision
+vectorCollision dynamic time static = case quadrant dynamic static of
                                            BottomLeft -> closestCollision dynamic bottomIntersect leftIntersect
                                            TopLeft -> closestCollision dynamic topIntersect leftIntersect
                                            BottomRight -> closestCollision dynamic bottomIntersect rightIntersect
