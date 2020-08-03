@@ -19,6 +19,7 @@ module Object
     , grounded
     , aabbCollision
     , tick
+    , middle
     ) where
 
 import           Control.Lens

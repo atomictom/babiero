@@ -14,6 +14,7 @@ module World
     , left
     , right
     , jump
+    , aim
     ) where
 
 import           Control.Lens
@@ -21,13 +22,21 @@ import           Control.Monad.State.Strict
 import qualified Graphics.Gloss             as Gloss
 import           Object
 
+type Vector = (Float, Float)
+
 newtype Player = Player { _playerObject :: Object }
 $(makeLenses ''Player)
 
 newtype Platform = Platform { _platformObject :: Object }
 $(makeLenses ''Platform)
 
-data PlayerCmds = PlayerCmds { left :: Bool, right :: Bool, jump :: Bool}
+data PlayerCmds = PlayerCmds { _left :: Bool
+                             , _right :: Bool
+                             , _jump :: Bool
+                             , _aim :: Vector }
+                             deriving (Show)
+$(makeLenses ''PlayerCmds)
+
 data Direction = MoveLeft | MoveRight | Stay
 
 data World = World { _player    :: Player
@@ -42,7 +51,7 @@ initWorld :: World
 initWorld = World initPlayer [floor, floatingPlatform, verticalPlatform] initInputState
   where
     initInputState :: PlayerCmds
-    initInputState = PlayerCmds False False False
+    initInputState = PlayerCmds False False False (0, 0)
     initPlayer :: Player
     initPlayer = Player { _playerObject = staticObject 20 20 20 200 & speedY .~ -100}
     floor :: Platform
@@ -53,10 +62,9 @@ initWorld = World initPlayer [floor, floatingPlatform, verticalPlatform] initInp
     verticalPlatform = Platform { _platformObject = staticObject 10 200 50 40 }
 
 jumpPlayer :: PlayerCmds -> [Platform] -> Player -> Player
-jumpPlayer (PlayerCmds _ _ True) platforms player
-  | player^.playerObject.grounded = player & playerObject.speedY .~ jumpSpeed
+jumpPlayer cmds platforms player
+  | (cmds^.jump) && (player^.playerObject.grounded) = player & playerObject.speedY .~ jumpSpeed
   | otherwise = player
-jumpPlayer _ _ p = p
 
 walkPlayer :: PlayerCmds -> [Platform] -> Player -> Player
 walkPlayer cmds _ = changeSpeed (getDirection cmds)
@@ -66,9 +74,10 @@ walkPlayer cmds _ = changeSpeed (getDirection cmds)
     changeSpeed MoveLeft player  = player & playerObject.speedX .~ -walkSpeed
     changeSpeed MoveRight player = player & playerObject.speedX .~ walkSpeed
     getDirection :: PlayerCmds -> Direction
-    getDirection (PlayerCmds True False _) = MoveLeft
-    getDirection (PlayerCmds False True _) = MoveRight
-    getDirection _                         = Stay
+    getDirection cmds
+      | (cmds^.left) && not (cmds^.right) = MoveLeft
+      | not (cmds^.left) && (cmds^.right) = MoveRight
+      | otherwise = Stay
 
 updateWorld :: Float -> World -> World
 updateWorld time world = let updatedPlayer = updatePlayerFromInput (world^.commands) (world^.player) in

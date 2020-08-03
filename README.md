@@ -10,7 +10,7 @@
 [x] Fix collisions with AABB.
 [x] Add vertical collisions for the player.
 [x] Fix collisions with to prevent clipping (could be improved...).
-[ ] Add aiming.
+[x] Add aiming.
 [ ] Add simple gun/bullets.
 [ ] Cull entities out of bounds of the map.
 [ ] Make movement use acceleration (less jumpy).
