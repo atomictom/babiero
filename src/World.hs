@@ -15,6 +15,7 @@ module World
     , right
     , jump
     , aim
+    , respawn
     ) where
 
 import           Control.Lens
@@ -33,7 +34,8 @@ $(makeLenses ''Platform)
 data PlayerCmds = PlayerCmds { _left :: Bool
                              , _right :: Bool
                              , _jump :: Bool
-                             , _aim :: Vector }
+                             , _aim :: Vector
+                             , _respawn :: Bool }
                              deriving (Show)
 $(makeLenses ''PlayerCmds)
 
@@ -51,9 +53,9 @@ initWorld :: World
 initWorld = World initPlayer [floor, floatingPlatform, verticalPlatform] initInputState
   where
     initInputState :: PlayerCmds
-    initInputState = PlayerCmds False False False (0, 0)
+    initInputState = PlayerCmds False False False (0, 0) False
     initPlayer :: Player
-    initPlayer = Player { _playerObject = staticObject 20 20 20 200 & speedY .~ -100}
+    initPlayer = spawnPlayer
     floor :: Platform
     floor = Platform { _platformObject = staticObject 200 10 0 0 }
     floatingPlatform :: Platform
@@ -61,13 +63,21 @@ initWorld = World initPlayer [floor, floatingPlatform, verticalPlatform] initInp
     verticalPlatform :: Platform
     verticalPlatform = Platform { _platformObject = staticObject 10 200 50 40 }
 
-jumpPlayer :: PlayerCmds -> [Platform] -> Player -> Player
-jumpPlayer cmds platforms player
+spawnPlayer :: Player
+spawnPlayer = Player { _playerObject = staticObject 20 20 20 200 & speedY .~ -100}
+
+respawnPlayer :: PlayerCmds -> Player -> Player
+respawnPlayer cmds player
+  | (cmds^.respawn) = spawnPlayer
+  | otherwise = player
+
+jumpPlayer :: PlayerCmds -> Player -> Player
+jumpPlayer cmds player
   | (cmds^.jump) && (player^.playerObject.grounded) = player & playerObject.speedY .~ jumpSpeed
   | otherwise = player
 
-walkPlayer :: PlayerCmds -> [Platform] -> Player -> Player
-walkPlayer cmds _ = changeSpeed (getDirection cmds)
+walkPlayer :: PlayerCmds -> Player -> Player
+walkPlayer cmds = changeSpeed (getDirection cmds)
   where
     changeSpeed :: Direction -> Player -> Player
     changeSpeed Stay player      = player & playerObject.speedX .~ 0
@@ -85,7 +95,6 @@ updateWorld time world = let updatedPlayer = updatePlayerFromInput (world^.comma
                        & player.playerObject .~ tick staticObjects (updatedPlayer^.playerObject) time
   where
     updatePlayerFromInput :: PlayerCmds -> Player -> Player
-    updatePlayerFromInput cmds player = let plats = (world^.platforms) in
-                                        walkPlayer cmds plats (jumpPlayer cmds plats player)
+    updatePlayerFromInput cmds player = respawnPlayer cmds (walkPlayer cmds (jumpPlayer cmds player))
     staticObjects :: [Object]
     staticObjects = world^..platforms.traverse.platformObject

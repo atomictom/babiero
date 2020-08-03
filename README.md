@@ -11,13 +11,13 @@
 [x] Add vertical collisions for the player.
 [x] Fix collisions with to prevent clipping (could be improved...).
 [x] Add aiming.
+[x] Add respawn action.
 [ ] Add simple gun/bullets.
 [ ] Cull entities out of bounds of the map.
 [ ] Make movement use acceleration (less jumpy).
 [ ] Make avatar beautiful.
 [ ] Add debug view (logging) to the screen.
 [ ] Add tiles as entities
-[ ] Add respawn action
 [ ] Kill player when exiting map bounds
 
 ## Extensions to consider

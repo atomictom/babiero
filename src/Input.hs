@@ -12,8 +12,9 @@ keyDown Interact.Down = True
 process :: Interact.Key -> Interact.KeyState -> PlayerCmds -> PlayerCmds
 process (Interact.Char 'a') state input = input & left .~  keyDown state
 process (Interact.Char 'd') state input = input & right .~ keyDown state
+process (Interact.Char 'k') state input = input & respawn .~ keyDown state
 process (Interact.SpecialKey Interact.KeySpace) state input = input & jump .~ keyDown state
-process k _ input                       = input
+process _ _ input                       = input
 
 handleInput :: Interact.Event -> World -> World
 handleInput (Interact.EventKey key state _ _) world = world & commands .~ process key state (world^.commands)
