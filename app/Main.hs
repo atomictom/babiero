@@ -6,8 +6,9 @@ import           Input
 import           World
 
 main :: IO ()
-main = Gloss.play display bgColor ups initWorld drawWorld handleInput updateWorld
+main = Gloss.play display bgColor ups (initWorld mapSize) drawWorld handleInput updateWorld
   where
-    display = Gloss.InWindow "I am game" (800, 600) (10, 10)
+    mapSize = (800, 600)
+    display = Gloss.InWindow "I am game" mapSize (10, 10)
     bgColor = Gloss.white
     ups = 60

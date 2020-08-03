@@ -20,6 +20,10 @@ module Object
     , aabbCollision
     , tick
     , middle
+    , top
+    , bottom
+    , left
+    , right
     ) where
 
 import           Control.Lens

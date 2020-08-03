@@ -11,8 +11,8 @@ module World
     , platforms
     , platformObject
     , commands
-    , left
-    , right
+    , moveLeft
+    , moveRight
     , jump
     , aim
     , respawn
@@ -31,8 +31,8 @@ $(makeLenses ''Player)
 newtype Platform = Platform { _platformObject :: Object }
 $(makeLenses ''Platform)
 
-data PlayerCmds = PlayerCmds { _left :: Bool
-                             , _right :: Bool
+data PlayerCmds = PlayerCmds { _moveLeft :: Bool
+                             , _moveRight :: Bool
                              , _jump :: Bool
                              , _aim :: Vector
                              , _respawn :: Bool }
@@ -43,19 +43,22 @@ data Direction = MoveLeft | MoveRight | Stay
 
 data World = World { _player    :: Player
                    , _platforms :: [Platform]
-                   , _commands  :: PlayerCmds }
+                   , _commands  :: PlayerCmds
+                   , _mapSize :: (Int, Int) }
 $(makeLenses ''World)
 
 walkSpeed = 180 :: Float
 jumpSpeed = 180 :: Float
 
-initWorld :: World
-initWorld = World initPlayer [floor, floatingPlatform, verticalPlatform] initInputState
+initWorld :: (Int, Int) -> World
+initWorld mapSize = World initPlayer platforms initInputState mapSize
   where
     initInputState :: PlayerCmds
     initInputState = PlayerCmds False False False (0, 0) False
     initPlayer :: Player
     initPlayer = spawnPlayer
+    platforms :: [Platform]
+    platforms = [floor, floatingPlatform, verticalPlatform]
     floor :: Platform
     floor = Platform { _platformObject = staticObject 200 10 0 0 }
     floatingPlatform :: Platform
@@ -85,16 +88,29 @@ walkPlayer cmds = changeSpeed (getDirection cmds)
     changeSpeed MoveRight player = player & playerObject.speedX .~ walkSpeed
     getDirection :: PlayerCmds -> Direction
     getDirection cmds
-      | (cmds^.left) && not (cmds^.right) = MoveLeft
-      | not (cmds^.left) && (cmds^.right) = MoveRight
+      | (cmds^.moveLeft) && not (cmds^.moveRight) = MoveLeft
+      | not (cmds^.moveLeft) && (cmds^.moveRight) = MoveRight
       | otherwise = Stay
 
 updateWorld :: Float -> World -> World
-updateWorld time world = let updatedPlayer = updatePlayerFromInput (world^.commands) (world^.player) in
-                       world
-                       & player.playerObject .~ tick staticObjects (updatedPlayer^.playerObject) time
+updateWorld time world = destroyOutOfBounds (tickPlayer world)
   where
     updatePlayerFromInput :: PlayerCmds -> Player -> Player
     updatePlayerFromInput cmds player = respawnPlayer cmds (walkPlayer cmds (jumpPlayer cmds player))
+    updatedPlayer :: Player
+    updatedPlayer = updatePlayerFromInput (world^.commands) (world^.player)
     staticObjects :: [Object]
     staticObjects = world^..platforms.traverse.platformObject
+    tickPlayer :: World -> World
+    tickPlayer world = world & player.playerObject .~ tick staticObjects (updatedPlayer^.playerObject) time
+    destroyOutOfBounds :: World -> World
+    destroyOutOfBounds w 
+      | objectOutOfBounds (w^.player.playerObject) (w^.mapSize) = w & player .~ spawnPlayer
+      | otherwise = w
+    objectOutOfBounds :: Object -> (Int, Int) -> Bool
+    objectOutOfBounds obj (w, h)
+      | right obj < - (fromIntegral w)/2 = True
+      | left obj > (fromIntegral w)/2 = True
+      | top obj  < - (fromIntegral h)/2 = True
+      | bottom obj > (fromIntegral h)/2 = True
+      | otherwise = False
