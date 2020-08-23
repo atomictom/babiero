@@ -36,7 +36,7 @@ $(makeLenses ''Player)
 newtype Platform = Platform { _platformObject :: Object }
 $(makeLenses ''Platform)
 
-data Projectile = Projectile { _projectileObject :: Object }
+newtype Projectile = Projectile { _projectileObject :: Object }
 $(makeLenses ''Projectile)
 
 data PlayerCmds = PlayerCmds { _moveLeft  :: Bool
@@ -81,7 +81,7 @@ spawnPlayer = Player { _playerObject = staticObject 20 20 20 200 & speedY .~ -10
 
 respawnPlayer :: PlayerCmds -> Player -> Player
 respawnPlayer cmds player
-  | (cmds^.respawn) = spawnPlayer
+  | cmds^.respawn = spawnPlayer
   | otherwise = player
 
 jumpPlayer :: PlayerCmds -> Player -> Player

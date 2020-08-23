@@ -14,13 +14,14 @@
 [x] Add respawn action.
 [x] Kill player when exiting map bounds.
 [x] Add simple gun/bullets.
-[ ] Garbage collect bullets: out of bounds.
+[x] Garbage collect bullets: out of bounds.
 [ ] Garbage collect bullets: age.
 [ ] Garbage collect bullets: collision.
 [ ] Garbage collect bullets: global bullet count.
 [ ] Rate-limit shooting.
 [ ] Add elastic collisions.
 [ ] Add friction on collisions.
+[ ] Better collisions for bullets.
 [ ] Add bullet damage.
 [ ] Add bullet ownership.
 [ ] Add hookshot.
