@@ -22,6 +22,7 @@ module World
     ) where
 
 import           Control.Lens
+import           Control.Monad
 import           Control.Monad.State.Strict
 import qualified Graphics.Gloss             as Gloss
 import qualified Graphics.Gloss.Data.Vector as V
@@ -38,21 +39,21 @@ $(makeLenses ''Platform)
 data Projectile = Projectile { _projectileObject :: Object }
 $(makeLenses ''Projectile)
 
-data PlayerCmds = PlayerCmds { _moveLeft :: Bool
+data PlayerCmds = PlayerCmds { _moveLeft  :: Bool
                              , _moveRight :: Bool
-                             , _jump :: Bool
-                             , _aim :: Vector
-                             , _respawn :: Bool
-                             , _shoot :: Bool }
+                             , _jump      :: Bool
+                             , _aim       :: Vector
+                             , _respawn   :: Bool
+                             , _shoot     :: Bool }
                              deriving (Show)
 $(makeLenses ''PlayerCmds)
 
 data Direction = MoveLeft | MoveRight | Stay
 
-data World = World { _player    :: Player
-                   , _platforms :: [Platform]
-                   , _commands  :: PlayerCmds
-                   , _mapSize :: (Int, Int)
+data World = World { _player      :: Player
+                   , _platforms   :: [Platform]
+                   , _commands    :: PlayerCmds
+                   , _mapSize     :: (Int, Int)
                    , _projectiles :: [Projectile] }
 $(makeLenses ''World)
 
@@ -118,7 +119,7 @@ updateWorld time world = destroyOutOfBounds (tickWorld (tickPlayer world))
     updateWorldFromInput :: World -> World
     updateWorldFromInput world = shootPlayer (world^.commands) (world^.player) world
     updatePlayerFromInput :: PlayerCmds -> Player -> Player
-    updatePlayerFromInput cmds player = respawnPlayer cmds (walkPlayer cmds (jumpPlayer cmds player))
+    updatePlayerFromInput cmds = respawnPlayer cmds . walkPlayer cmds . jumpPlayer cmds
     updatedPlayer :: Player
     updatedPlayer = updatePlayerFromInput (world^.commands) (world^.player)
     staticObjects :: [Object]
@@ -129,14 +130,19 @@ updateWorld time world = destroyOutOfBounds (tickWorld (tickPlayer world))
     tickWorld world = tickProjectiles (updateWorldFromInput world)
     tickProjectiles :: World -> World
     tickProjectiles world = world & projectiles.mapped.projectileObject %~ (\x -> tick staticObjects x time)
+    expandedWorldBounds :: World -> (Int, Int)
+    expandedWorldBounds world = let (height, width) = world^.mapSize in (3 * height, 3 * width)
     destroyOutOfBounds :: World -> World
-    destroyOutOfBounds w 
-      | objectOutOfBounds (w^.player.playerObject) (w^.mapSize) = w & player .~ spawnPlayer
-      | otherwise = w
+    destroyOutOfBounds world = flip execState world $ do
+      world <- get
+      when (objectOutOfBounds (world^.player.playerObject) (world^.mapSize)) $
+         player .= spawnPlayer
+      let (mapHeight, mapWidth) = world^.mapSize
+      projectiles %= filter (\p -> not (objectOutOfBounds (p^.projectileObject) (expandedWorldBounds world)))
     objectOutOfBounds :: Object -> (Int, Int) -> Bool
     objectOutOfBounds obj (w, h)
-      | right obj < - (fromIntegral w)/2 = True
-      | left obj > (fromIntegral w)/2 = True
-      | top obj  < - (fromIntegral h)/2 = True
-      | bottom obj > (fromIntegral h)/2 = True
+      | right obj < - fromIntegral w / 2 = True
+      | left obj > fromIntegral w / 2 = True
+      | top obj  < - fromIntegral h / 2 = True
+      | bottom obj > fromIntegral h / 2 = True
       | otherwise = False
