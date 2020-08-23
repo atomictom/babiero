@@ -12,11 +12,20 @@
 [x] Fix collisions with to prevent clipping (could be improved...).
 [x] Add aiming.
 [x] Add respawn action.
-[x] Kill player when exiting map bounds
-[ ] Add simple gun/bullets.
+[x] Kill player when exiting map bounds.
+[x] Add simple gun/bullets.
+[ ] Garbage collect bullets: out of bounds.
+[ ] Garbage collect bullets: age.
+[ ] Garbage collect bullets: collision.
+[ ] Garbage collect bullets: global bullet count.
+[ ] Rate-limit shooting.
+[ ] Add elastic collisions.
+[ ] Add friction on collisions.
+[ ] Add bullet damage.
+[ ] Add bullet ownership.
+[ ] Add hookshot.
 [ ] Make movement use acceleration (less jumpy).
 [ ] Make avatar beautiful.
-[ ] Cull entities out of bounds of the map.
 [ ] Add tiles as entities
 [ ] Add debug view (logging) to the screen.
 

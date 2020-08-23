@@ -10,17 +10,21 @@ module World
     , player
     , platforms
     , platformObject
+    , projectiles
+    , projectileObject
     , commands
     , moveLeft
     , moveRight
     , jump
     , aim
     , respawn
+    , shoot
     ) where
 
 import           Control.Lens
 import           Control.Monad.State.Strict
 import qualified Graphics.Gloss             as Gloss
+import qualified Graphics.Gloss.Data.Vector as V
 import           Object
 
 type Vector = (Float, Float)
@@ -31,11 +35,15 @@ $(makeLenses ''Player)
 newtype Platform = Platform { _platformObject :: Object }
 $(makeLenses ''Platform)
 
+data Projectile = Projectile { _projectileObject :: Object }
+$(makeLenses ''Projectile)
+
 data PlayerCmds = PlayerCmds { _moveLeft :: Bool
                              , _moveRight :: Bool
                              , _jump :: Bool
                              , _aim :: Vector
-                             , _respawn :: Bool }
+                             , _respawn :: Bool
+                             , _shoot :: Bool }
                              deriving (Show)
 $(makeLenses ''PlayerCmds)
 
@@ -44,17 +52,18 @@ data Direction = MoveLeft | MoveRight | Stay
 data World = World { _player    :: Player
                    , _platforms :: [Platform]
                    , _commands  :: PlayerCmds
-                   , _mapSize :: (Int, Int) }
+                   , _mapSize :: (Int, Int)
+                   , _projectiles :: [Projectile] }
 $(makeLenses ''World)
 
 walkSpeed = 180 :: Float
 jumpSpeed = 180 :: Float
 
 initWorld :: (Int, Int) -> World
-initWorld mapSize = World initPlayer platforms initInputState mapSize
+initWorld mapSize = World initPlayer platforms initInputState mapSize []
   where
     initInputState :: PlayerCmds
-    initInputState = PlayerCmds False False False (0, 0) False
+    initInputState = PlayerCmds False False False (0, 0) False False
     initPlayer :: Player
     initPlayer = spawnPlayer
     platforms :: [Platform]
@@ -92,9 +101,22 @@ walkPlayer cmds = changeSpeed (getDirection cmds)
       | not (cmds^.moveLeft) && (cmds^.moveRight) = MoveRight
       | otherwise = Stay
 
-updateWorld :: Float -> World -> World
-updateWorld time world = destroyOutOfBounds (tickPlayer world)
+shootPlayer :: PlayerCmds -> Player -> World -> World
+shootPlayer cmds player world
+  | cmds^.shoot = world & projectiles %~ (makeProjectile (middle (player^.playerObject)) dir <|)
+  | otherwise = world
   where
+    dir :: Vector
+    dir =  V.normalizeV (cmds^.aim._1 - player^.playerObject.posX, cmds^.aim._2 - player^.playerObject.posY)
+
+makeProjectile :: Vector -> Vector -> Projectile
+makeProjectile pos dir = Projectile $ movingObject 5 5 pos (V.mulSV 500 dir)
+
+updateWorld :: Float -> World -> World
+updateWorld time world = destroyOutOfBounds (tickWorld (tickPlayer world))
+  where
+    updateWorldFromInput :: World -> World
+    updateWorldFromInput world = shootPlayer (world^.commands) (world^.player) world
     updatePlayerFromInput :: PlayerCmds -> Player -> Player
     updatePlayerFromInput cmds player = respawnPlayer cmds (walkPlayer cmds (jumpPlayer cmds player))
     updatedPlayer :: Player
@@ -103,6 +125,10 @@ updateWorld time world = destroyOutOfBounds (tickPlayer world)
     staticObjects = world^..platforms.traverse.platformObject
     tickPlayer :: World -> World
     tickPlayer world = world & player.playerObject .~ tick staticObjects (updatedPlayer^.playerObject) time
+    tickWorld :: World -> World
+    tickWorld world = tickProjectiles (updateWorldFromInput world)
+    tickProjectiles :: World -> World
+    tickProjectiles world = world & projectiles.mapped.projectileObject %~ (\x -> tick staticObjects x time)
     destroyOutOfBounds :: World -> World
     destroyOutOfBounds w 
       | objectOutOfBounds (w^.player.playerObject) (w^.mapSize) = w & player .~ spawnPlayer

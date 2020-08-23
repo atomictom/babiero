@@ -27,8 +27,13 @@ drawPlatform obj = translateFromWorldSpace obj platform
 drawAim :: Object -> Vector -> Gloss.Picture
 drawAim p v = Gloss.line [middle p, v]
 
+drawProjectile :: Object -> Gloss.Picture
+drawProjectile obj = translateFromWorldSpace obj projectile
+  where
+    projectile = Gloss.circleSolid (obj^.height)
+
 drawWorld :: World -> Gloss.Picture
-drawWorld world = Gloss.pictures $ drawPlatforms ++ [aimPicture, playerPicture]
+drawWorld world = Gloss.pictures $ drawProjectiles ++ drawPlatforms ++ [aimPicture, playerPicture]
   where
     drawPlatforms :: [Gloss.Picture]
     drawPlatforms = map (drawPlatform . view platformObject) (world^.platforms)
@@ -36,3 +41,5 @@ drawWorld world = Gloss.pictures $ drawPlatforms ++ [aimPicture, playerPicture]
     playerPicture = drawPlayer (world^.player.playerObject)
     aimPicture :: Gloss.Picture
     aimPicture = drawAim (world^.player.playerObject) (world^.commands.aim)
+    drawProjectiles :: [Gloss.Picture]
+    drawProjectiles = map (drawProjectile . view projectileObject) (world^.projectiles)

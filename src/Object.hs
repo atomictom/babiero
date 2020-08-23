@@ -8,6 +8,7 @@ module Object
     , _width
     , _height
     , staticObject
+    , movingObject
     , width
     , height
     , posX
@@ -73,7 +74,18 @@ staticObject width height x y = Object { _width = width
                                        , _speedY = 0
                                        , _accX = 0
                                        , _accY = 0
-                                       , _grounded = False}
+                                       , _grounded = False }
+
+movingObject :: Float -> Float -> Vector -> Vector -> Object
+movingObject width height pos vel = Object { _width = width
+                                           , _height = height
+                                           , _posX = fst pos
+                                           , _posY = snd pos
+                                           , _speedX = fst vel
+                                           , _speedY = snd vel
+                                           , _accX = 0
+                                           , _accY = 0
+                                           , _grounded = False }
 
 tick :: [Object] -> Object -> Time -> Object
 tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic time) time) time
