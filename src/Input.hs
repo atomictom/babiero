@@ -13,6 +13,7 @@ process :: Interact.Key -> Interact.KeyState -> PlayerCmds -> PlayerCmds
 process (Interact.Char 'a') state input = input & moveLeft .~  keyDown state
 process (Interact.Char 'd') state input = input & moveRight .~ keyDown state
 process (Interact.Char 'k') state input = input & respawn .~ keyDown state
+process (Interact.Char 'w') state input = input & jump .~ keyDown state
 process (Interact.SpecialKey Interact.KeySpace) state input = input & jump .~ keyDown state
 process _ _ input                       = input
 

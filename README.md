@@ -16,9 +16,9 @@
 [ ] Add simple gun/bullets.
 [ ] Make movement use acceleration (less jumpy).
 [ ] Make avatar beautiful.
-[ ] Add debug view (logging) to the screen.
 [ ] Cull entities out of bounds of the map.
 [ ] Add tiles as entities
+[ ] Add debug view (logging) to the screen.
 
 ## Extensions to consider
 
