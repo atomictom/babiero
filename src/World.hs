@@ -1,5 +1,5 @@
--- {-# LANGUAGE DuplicateRecordFields #-}
-{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE DuplicateRecordFields #-}
+{-# LANGUAGE TemplateHaskell       #-}
 
 module World
     ( PlayerCmds(PlayerCmds)
@@ -15,6 +15,7 @@ module World
     , commands
     , moveLeft
     , moveRight
+    , exit
     , jump
     , aim
     , respawn
@@ -27,6 +28,7 @@ import           Control.Monad.State.Strict
 import qualified Graphics.Gloss             as Gloss
 import qualified Graphics.Gloss.Data.Vector as V
 import           Object
+import           System.Exit                (exitSuccess)
 
 type Vector = (Float, Float)
 
@@ -42,6 +44,7 @@ $(makeLenses ''Projectile)
 data PlayerCmds = PlayerCmds { _moveLeft  :: Bool
                              , _moveRight :: Bool
                              , _jump      :: Bool
+                             , _exit      :: Bool
                              , _aim       :: Vector
                              , _respawn   :: Bool
                              , _shoot     :: Bool }
@@ -113,9 +116,13 @@ shootPlayer cmds player world
 makeProjectile :: Vector -> Vector -> Projectile
 makeProjectile pos dir = Projectile $ movingObject 5 5 pos (V.mulSV 500 dir)
 
-updateWorld :: Float -> World -> World
-updateWorld time world = destroyOutOfBounds (tickWorld (tickPlayer world))
+updateWorld :: Float -> World -> IO World
+updateWorld time world = considerExit (destroyOutOfBounds (tickWorld (tickPlayer world)))
   where
+    considerExit :: World -> IO World
+    considerExit world
+      | world^.commands.exit = exitSuccess
+      | otherwise = return world
     updateWorldFromInput :: World -> World
     updateWorldFromInput world = shootPlayer (world^.commands) (world^.player) world
     updatePlayerFromInput :: PlayerCmds -> Player -> Player

@@ -15,9 +15,13 @@
 [x] Kill player when exiting map bounds.
 [x] Add simple gun/bullets.
 [x] Garbage collect bullets: out of bounds.
+[x] Use Gloss's IO interface instead of the pure one
+[ ] Add tiles as entities
 [ ] Garbage collect bullets: age.
-[ ] Garbage collect bullets: collision.
 [ ] Garbage collect bullets: global bullet count.
+[ ] Add collision actions
+[ ] Garbage collect bullets: collision.
+[ ] Change "grounded" to a collision action
 [ ] Rate-limit shooting.
 [ ] Add elastic collisions.
 [ ] Add friction on collisions.
@@ -27,7 +31,6 @@
 [ ] Add hookshot.
 [ ] Make movement use acceleration (less jumpy).
 [ ] Make avatar beautiful.
-[ ] Add tiles as entities
 [ ] Add debug view (logging) to the screen.
 
 ## Extensions to consider

@@ -9,16 +9,20 @@ keyDown :: Interact.KeyState -> Bool
 keyDown Interact.Up   = False
 keyDown Interact.Down = True
 
-process :: Interact.Key -> Interact.KeyState -> PlayerCmds -> PlayerCmds
-process (Interact.Char 'a') state input = input & moveLeft .~  keyDown state
-process (Interact.Char 'd') state input = input & moveRight .~ keyDown state
-process (Interact.Char 'k') state input = input & respawn .~ keyDown state
-process (Interact.Char 'w') state input = input & jump .~ keyDown state
-process (Interact.SpecialKey Interact.KeySpace) state input = input & jump .~ keyDown state
-process (Interact.MouseButton Interact.LeftButton) state input = input & shoot .~ keyDown state
-process _ _ input                       = input
+processKey :: Interact.Key -> Interact.KeyState -> PlayerCmds -> PlayerCmds
+processKey (Interact.Char 'a') state input = input & moveLeft .~  keyDown state
+processKey (Interact.Char 'd') state input = input & moveRight .~ keyDown state
+processKey (Interact.Char 'k') state input = input & respawn .~ keyDown state
+processKey (Interact.Char 'w') state input = input & jump .~ keyDown state
+processKey (Interact.SpecialKey Interact.KeySpace) state input = input & jump .~ keyDown state
+processKey (Interact.SpecialKey Interact.KeyEsc) state input = input & exit .~ keyDown state
+processKey (Interact.MouseButton Interact.LeftButton) state input = input & shoot .~ keyDown state
+processKey _ _ input                       = input
 
-handleInput :: Interact.Event -> World -> World
-handleInput (Interact.EventKey key state _ _) world = world & commands .~ process key state (world^.commands)
-handleInput (Interact.EventMotion vector) world = world & commands.aim .~ vector
-handleInput _ world = world
+process :: Interact.Event -> World -> World
+process (Interact.EventKey key state _ _) world = world & commands .~ processKey key state (world^.commands)
+process (Interact.EventMotion vector) world = world & commands.aim .~ vector
+process _ world = world
+
+handleInput :: Interact.Event -> World -> IO World
+handleInput event world = return $ process event world

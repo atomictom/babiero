@@ -32,8 +32,8 @@ drawProjectile obj = translateFromWorldSpace obj projectile
   where
     projectile = Gloss.circleSolid (obj^.height)
 
-drawWorld :: World -> Gloss.Picture
-drawWorld world = Gloss.pictures $ drawProjectiles ++ drawPlatforms ++ [aimPicture, playerPicture]
+drawWorld :: World -> IO Gloss.Picture
+drawWorld world = return $ Gloss.pictures $ drawProjectiles ++ drawPlatforms ++ [aimPicture, playerPicture]
   where
     drawPlatforms :: [Gloss.Picture]
     drawPlatforms = map (drawPlatform . view platformObject) (world^.platforms)
