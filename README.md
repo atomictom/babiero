@@ -16,6 +16,7 @@
 [x] Add simple gun/bullets.
 [x] Garbage collect bullets: out of bounds.
 [x] Use Gloss's IO interface instead of the pure one
+[x] Better collisions for bullets.
 [ ] Add tiles as entities
 [ ] Garbage collect bullets: age.
 [ ] Garbage collect bullets: global bullet count.
@@ -25,7 +26,6 @@
 [ ] Rate-limit shooting.
 [ ] Add elastic collisions.
 [ ] Add friction on collisions.
-[ ] Better collisions for bullets.
 [ ] Add bullet damage.
 [ ] Add bullet ownership.
 [ ] Add hookshot.

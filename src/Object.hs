@@ -28,21 +28,29 @@ module Object
     , right
     ) where
 
+import           Control.Applicative          ((<|>))
 import           Control.Lens
 import           Data.List                    (foldl')
-import           Graphics.Gloss.Data.Vector   (magV)
+import           Graphics.Gloss.Data.Vector   (magV, mulSV)
 import           Graphics.Gloss.Geometry.Line
 import           System.IO.Unsafe             (unsafePerformIO)
+import           Text.Printf
 
 unsafePrint :: Show a => a -> a
 unsafePrint a = seq (unsafePerformIO (print a)) a
+
+unsafePrintf :: (PrintfArg a, Show a) => String -> a -> a
+unsafePrintf s a = seq (unsafePerformIO (putStrLn (printf s a))) a
+
+debug :: Show a => String -> a -> a
+debug s a = seq (unsafePerformIO (putStrLn (s ++ show a))) a
 
 type Vector = (Float, Float)
 type Time = Float
 type Segment = (Vector, Vector)
 
--- The origin of an object is the top left corner (that is, the _posX is the
--- left side of the object and the _posY is the top of the object).
+-- The origin of an object is the bottom left corner (that is, the _posX is the
+-- left side of the object and the _posY is the bottom of the object).
 data Object = Object { _width    :: Float
                      , _height   :: Float
                      , _posX     :: Float
@@ -102,7 +110,8 @@ tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic ti
                             & accLensForSide (c^.side) .~ 0
                             & grounded .~ (c^.side == Top)
     allCollisions :: [Maybe Collision]
-    allCollisions = map (aabbCollision dynamic 0) statics ++ map (aabbCollision dynamic time) statics
+    allCollisions = map (timeIntervalCollision dynamic 0) statics ++ map (timeIntervalCollision dynamic time) statics
+    -- allCollisions = map (timeIntervalCollision dynamic time) statics
     dynamicClosestCollision :: [Object] -> Object -> Time -> Maybe Collision
     dynamicClosestCollision statics dynamic time = foldl' (closestCollision dynamic) Nothing allCollisions
     adjustForSide :: Object -> Collision -> Vector
@@ -147,58 +156,21 @@ position obj = (obj^.posX, obj^.posY)
 nextOffset :: Object -> Time -> Vector
 nextOffset obj time = (obj^.speedX * time, obj^.speedY * time)
 
-moveSegment :: Vector -> Vector -> Segment
-moveSegment position offset = (position, vectorAdd position offset)
-
 vectorDiff :: Vector -> Vector -> Vector
 vectorDiff (x1, y1) (x2, y2) = (x1 - x2, y1 - y2)
 
 vectorAdd :: Vector -> Vector -> Vector
 vectorAdd (x1, y1) (x2, y2) = (x1 + x2, y1 + y2)
 
-data Quadrant = TopLeft | BottomLeft | TopRight | BottomRight
+data Quadrant = Zero | TopRight | BottomRight | TopLeft | BottomLeft
 
-quadrant :: Object -> Object -> Quadrant
-quadrant dynamic static
-  | dynamic^.posY <= static^.posY && dynamic^.posX <= static^.posX = BottomLeft
-  | dynamic^.posY > static^.posY && dynamic^.posX <= static^.posX = TopLeft
-  | dynamic^.posY <= static^.posY && dynamic^.posX > static^.posX = BottomRight
-  | otherwise = TopRight
-
--- Finds if a dynamic object and a static object will have collided after some
--- given time step. Returns Nothing if there will be no collision.
-vectorCollision :: Object -> Time -> Object -> Maybe Collision
-vectorCollision dynamic time static = case quadrant dynamic static of
-                                           BottomLeft -> closestCollision dynamic bottomIntersect leftIntersect
-                                           TopLeft -> closestCollision dynamic topIntersect leftIntersect
-                                           BottomRight -> closestCollision dynamic bottomIntersect rightIntersect
-                                           TopRight -> closestCollision dynamic topIntersect rightIntersect
-  where
-    dynamicSegment :: Segment
-    dynamicSegment = case quadrant dynamic static of
-                          BottomLeft -> moveSegment (topRight dynamic) (nextOffset dynamic time)
-                          TopLeft -> moveSegment (bottomRight dynamic) (nextOffset dynamic time)
-                          BottomRight -> moveSegment (topLeft dynamic) (nextOffset dynamic time)
-                          TopRight -> moveSegment (bottomLeft dynamic) (nextOffset dynamic time)
-    topSegment :: Segment
-    topSegment = (topLeft static, topRight static)
-    bottomSegment :: Segment
-    bottomSegment = (bottomLeft static, bottomRight static)
-    leftSegment :: Segment
-    leftSegment = (bottomLeft static, topLeft static)
-    rightSegment :: Segment
-    rightSegment = (bottomRight static, topRight static)
-    topIntersect :: Maybe Collision
-    topIntersect = Collision Top <$> intersectSegments dynamicSegment topSegment
-    bottomIntersect :: Maybe Collision
-    bottomIntersect = Collision Bottom <$> intersectSegments dynamicSegment bottomSegment
-    leftIntersect :: Maybe Collision
-    leftIntersect = Collision LeftSide <$> intersectSegments dynamicSegment leftSegment
-    rightIntersect :: Maybe Collision
-    rightIntersect = Collision RightSide <$> intersectSegments dynamicSegment rightSegment
-
-intersectSegments :: Segment -> Segment -> Maybe Vector
-intersectSegments (p1, p2) (p3, p4) = intersectSegSeg p1 p2 p3 p4
+quadrant :: Vector -> Quadrant
+quadrant (x, y)
+  | x == 0 && y == 0 = Zero
+  | x > 0 && y > 0 = TopRight
+  | x > 0 && y < 0 = BottomRight
+  | x < 0 && y > 0 = TopLeft
+  | otherwise = BottomLeft
 
 -- Picks the collision which is closest to the given object
 closestCollision :: Object -> Maybe Collision -> Maybe Collision -> Maybe Collision
@@ -244,6 +216,64 @@ bottomRight obj = (right obj, bottom obj)
 bottomLeft :: Object -> Vector
 bottomLeft obj = (left obj, bottom obj)
 
+posV :: Object -> Vector
+posV obj = (obj^.posX, obj^.posY)
+
+speedV :: Object -> Vector
+speedV obj = (obj^.speedX, obj^.speedY)
+
+accV :: Object -> Vector
+accV obj = (obj^.accX, obj^.accY)
+
+type Interval = (Float, Float)
+
+timeIntervalCollision :: Object -> Time -> Object -> Maybe Collision
+timeIntervalCollision dynamic time static = do
+  (minT, maxT) <- timeInterval
+  aabbCollision dynamic (debug "adjustedTime: " $ minT * debug "originalTime: " time) static
+  where
+    movedX = dynamic^.speedX * time
+    movedY = dynamic^.speedY * time
+    dynamicMinX = min (left dynamic) (left dynamic + movedX)
+    dynamicMaxX = max (right dynamic) (right dynamic + movedX)
+    dynamicMinY = min (bottom dynamic) (bottom dynamic + movedY)
+    dynamicMaxY = max (top dynamic) (top dynamic + movedY)
+    overlap :: Interval -> Interval -> Maybe Interval
+    overlap (a1, a2) (b1, b2)
+      | a1 > a2 = overlap (a2, a1) (b1, b2)
+      | b1 > b2 = overlap (a1, a2) (b2, b1)
+      | a2 < b1 = Nothing
+      | b2 < a1 = Nothing
+      | otherwise = Just (max a1 b1, min a2 b2)
+    overlapX = overlap (dynamicMinX, dynamicMaxX) (left static, right static)
+    overlapY = overlap (dynamicMinY, dynamicMaxY) (bottom static, top static)
+    cap :: Float -> Float
+    cap x
+      | x < 0 || x > 1 = 1
+      | otherwise = x
+    timeInterval :: Maybe Interval
+    timeInterval = do
+      (overlapMinX, overlapMaxX) <- debug "overlapX: " overlapX
+      (overlapMinY, overlapMaxY) <- debug "overlapY: " overlapY
+      let intervalTimeMinX = debug "intervalTimeMinX: " $ case compare movedX 0 of
+                                  EQ -> 0
+                                  GT -> (overlapMinX - (dynamic^.posX + dynamic^.width)) / movedX
+                                  LT -> (overlapMaxX - dynamic^.posX) / movedX
+      let intervalTimeMaxX = debug "intervalTimeMaxX: " $ case compare movedX 0 of
+                                  EQ -> 1
+                                  GT -> (overlapMaxX - dynamic^.posX) / movedX
+                                  LT -> (overlapMinX - (dynamic^.posX + dynamic^.width)) / movedX
+      let intervalTimeMinY = debug "intervalTimeMinY: " $ case compare movedY 0 of
+                                  EQ -> 0
+                                  GT -> (overlapMinY - (dynamic^.posY + dynamic^.height)) / movedY
+                                  LT -> (overlapMaxY - (debug "Dynamic: " dynamic^.posY)) / debug "movedY: " movedY
+      let intervalTimeMaxY = debug "intervalTimeMaxY: " $ case compare movedY 0 of
+                                  EQ -> 1
+                                  GT -> (overlapMaxY - dynamic^.posY) / movedY
+                                  LT -> (overlapMinY - (dynamic^.posY + dynamic^.height)) / movedY
+      debug "timeInterval: " $ overlap (intervalTimeMinX, intervalTimeMaxX) (intervalTimeMinY, intervalTimeMaxY)
+
+
 -- This is using separating axis theorem (SAT) on squares to do a series of
 -- one-dimension tests to see if there is separation along either the X or Y
 -- plane between the two objects. If not, the objects overlap and it determines
@@ -265,10 +295,10 @@ aabbCollision dynamic time o2
     -- on.
     shortestPenetration :: Collision
     shortestPenetration
-      | shorterX && leftOf = unsafePrint $ Collision LeftSide (o1^.posX - penetrationX, o1^.posY)
-      | shorterX && rightOf = unsafePrint $ Collision RightSide (o1^.posX + penetrationX, o1^.posY)
-      | shorterY && below = unsafePrint $ Collision Bottom (o1^.posX, o1^.posY - penetrationY)
-      | shorterY && above = unsafePrint $ Collision Top (o1^.posX, o1^.posY + penetrationY)
+      | shorterX && leftOf = Collision LeftSide (o1^.posX - penetrationX, o1^.posY)
+      | shorterX && rightOf = Collision RightSide (o1^.posX + penetrationX, o1^.posY)
+      | shorterY && below = Collision Bottom (o1^.posX, o1^.posY - penetrationY)
+      | shorterY && above = Collision Top (o1^.posX, o1^.posY + penetrationY)
     shorterX :: Bool
     shorterX = penetrationX <= penetrationY
     shorterY :: Bool

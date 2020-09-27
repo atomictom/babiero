@@ -80,7 +80,7 @@ initWorld mapSize = World initPlayer platforms initInputState mapSize []
     verticalPlatform = Platform { _platformObject = staticObject 10 200 50 40 }
 
 spawnPlayer :: Player
-spawnPlayer = Player { _playerObject = staticObject 20 20 20 200 & speedY .~ -100}
+spawnPlayer = Player { _playerObject = staticObject 20 20 20 300 & speedY .~ -100}
 
 respawnPlayer :: PlayerCmds -> Player -> Player
 respawnPlayer cmds player
