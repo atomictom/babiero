@@ -17,7 +17,7 @@
 [x] Garbage collect bullets: out of bounds.
 [x] Use Gloss's IO interface instead of the pure one
 [x] Better collisions for bullets.
-[ ] Add tiles as entities
+[x] Add tiles as entities
 [ ] Garbage collect bullets: age.
 [ ] Garbage collect bullets: global bullet count.
 [ ] Add collision actions

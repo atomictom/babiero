@@ -3,6 +3,8 @@
 
 module World
     ( PlayerCmds(PlayerCmds)
+    , Tile
+    , TileType(..)
     , World
     , initWorld
     , updateWorld
@@ -10,6 +12,10 @@ module World
     , player
     , platforms
     , platformObject
+    , tiles
+    , tileObject
+    , tileType
+    , images
     , projectiles
     , projectileObject
     , commands
@@ -25,6 +31,7 @@ module World
 import           Control.Lens
 import           Control.Monad
 import           Control.Monad.State.Strict
+import qualified Data.IntMap.Strict         as IntMap
 import qualified Graphics.Gloss             as Gloss
 import qualified Graphics.Gloss.Data.Vector as V
 import           Object
@@ -41,6 +48,12 @@ $(makeLenses ''Platform)
 newtype Projectile = Projectile { _projectileObject :: Object }
 $(makeLenses ''Projectile)
 
+data TileType = Stone | Dirt deriving Enum
+
+data Tile = Tile { _tileType   :: TileType
+                 , _tileObject :: Object }
+$(makeLenses ''Tile)
+
 data PlayerCmds = PlayerCmds { _moveLeft  :: Bool
                              , _moveRight :: Bool
                              , _jump      :: Bool
@@ -55,29 +68,38 @@ data Direction = MoveLeft | MoveRight | Stay
 
 data World = World { _player      :: Player
                    , _platforms   :: [Platform]
+                   , _tiles       :: [Tile]
                    , _commands    :: PlayerCmds
                    , _mapSize     :: (Int, Int)
-                   , _projectiles :: [Projectile] }
+                   , _projectiles :: [Projectile]
+                   , _images      :: IntMap.IntMap Gloss.Picture }
 $(makeLenses ''World)
 
 walkSpeed = 180 :: Float
 jumpSpeed = 180 :: Float
+tileSize = 20 :: Float
 
 initWorld :: (Int, Int) -> World
-initWorld mapSize = World initPlayer platforms initInputState mapSize []
+initWorld mapSize = World initPlayer platforms tiles initInputState mapSize [] IntMap.empty
   where
     initInputState :: PlayerCmds
-    initInputState = PlayerCmds False False False (0, 0) False False
+    initInputState = PlayerCmds False False False False (0, 0) False False
     initPlayer :: Player
     initPlayer = spawnPlayer
     platforms :: [Platform]
     platforms = [floor, floatingPlatform, verticalPlatform]
+    tiles :: [Tile]
+    tiles = map (mkTile Stone) [(-120, -60), (-100, -60), (-80, -60), (-60, -60), (-40, -60), (-20, -60), (0, -60)]
     floor :: Platform
     floor = Platform { _platformObject = staticObject 200 10 0 0 }
     floatingPlatform :: Platform
     floatingPlatform = Platform { _platformObject = staticObject 200 10 (-100) 90 }
     verticalPlatform :: Platform
     verticalPlatform = Platform { _platformObject = staticObject 10 200 50 40 }
+
+mkTile :: TileType -> Vector -> Tile
+mkTile tiletype (x, y) = Tile { _tileType = tiletype
+                              , _tileObject = staticObject tileSize tileSize x y }
 
 spawnPlayer :: Player
 spawnPlayer = Player { _playerObject = staticObject 20 20 20 300 & speedY .~ -100}
@@ -130,7 +152,7 @@ updateWorld time world = considerExit (destroyOutOfBounds (tickWorld (tickPlayer
     updatedPlayer :: Player
     updatedPlayer = updatePlayerFromInput (world^.commands) (world^.player)
     staticObjects :: [Object]
-    staticObjects = world^..platforms.traverse.platformObject
+    staticObjects = world^..platforms.traverse.platformObject ++ world^..tiles.traverse.tileObject
     tickPlayer :: World -> World
     tickPlayer world = world & player.playerObject .~ tick staticObjects (updatedPlayer^.playerObject) time
     tickWorld :: World -> World
