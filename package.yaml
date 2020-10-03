@@ -1,10 +1,10 @@
 name:                game
 version:             0.1.0.0
-github:              "githubuser/game"
+github:              "atomictom/babiero"
 license:             BSD3
-author:              "Author name here"
-maintainer:          "example@example.com"
-copyright:           "2020 Author name here"
+author:              "Thomas Manning & Sevena Skeels"
+maintainer:          "tommanning235@gmail.com"
+copyright:           "2020 Thomas Manning & Sevena Skeels"
 
 extra-source-files:
 - README.md

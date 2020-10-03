@@ -4,16 +4,16 @@ cabal-version: 1.12
 --
 -- see: https://github.com/sol/hpack
 --
--- hash: fd1162b6a941d24deb66f6dac04872ffe238be8bd376b5d4ac885698e130f4e8
+-- hash: 807025ec663194507a3c599dad33b593ede88a7461a8c01f4c93a992fdd6ee51
 
 name:           game
 version:        0.1.0.0
-description:    Please see the README on GitHub at <https://github.com/githubuser/game#readme>
-homepage:       https://github.com/githubuser/game#readme
-bug-reports:    https://github.com/githubuser/game/issues
-author:         Author name here
-maintainer:     example@example.com
-copyright:      2020 Author name here
+description:    Please see the README on GitHub at <https://github.com/atomictom/babiero#readme>
+homepage:       https://github.com/atomictom/babiero#readme
+bug-reports:    https://github.com/atomictom/babiero/issues
+author:         Thomas Manning & Sevena Skeels
+maintainer:     tommanning235@gmail.com
+copyright:      2020 Thomas Manning & Sevena Skeels
 license:        BSD3
 license-file:   LICENSE
 build-type:     Simple
@@ -23,7 +23,7 @@ extra-source-files:
 
 source-repository head
   type: git
-  location: https://github.com/githubuser/game
+  location: https://github.com/atomictom/babiero
 
 library
   exposed-modules:
