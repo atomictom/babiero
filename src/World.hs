@@ -32,11 +32,13 @@ import           Control.Lens
 import           Control.Monad
 import           Control.Monad.State.Strict
 import qualified Data.IntMap.Strict         as IntMap
+import           Data.Maybe                 (catMaybes)
 import qualified Graphics.Gloss             as Gloss
 import qualified Graphics.Gloss.Data.Vector as V
 import           Object
 import           System.Exit                (exitSuccess)
 
+type Time = Float
 type Vector = (Float, Float)
 
 newtype Player = Player { _playerObject :: Object }
@@ -45,7 +47,8 @@ $(makeLenses ''Player)
 newtype Platform = Platform { _platformObject :: Object }
 $(makeLenses ''Platform)
 
-newtype Projectile = Projectile { _projectileObject :: Object }
+data Projectile = Projectile { _projectileObject :: Object
+                             , _age              :: Time }
 $(makeLenses ''Projectile)
 
 data TileType = Stone | Dirt deriving Enum
@@ -136,7 +139,8 @@ shootPlayer cmds player world
     dir =  V.normalizeV (cmds^.aim._1 - player^.playerObject.posX, cmds^.aim._2 - player^.playerObject.posY)
 
 makeProjectile :: Vector -> Vector -> Projectile
-makeProjectile pos dir = Projectile $ movingObject 5 5 pos (V.mulSV 500 dir)
+makeProjectile pos dir = Projectile { _projectileObject = movingObject 5 5 pos (V.mulSV 500 dir)
+                                    , _age = 0 }
 
 updateWorld :: Float -> World -> IO World
 updateWorld time world = considerExit (destroyOutOfBounds (tickWorld (tickPlayer world)))
@@ -158,7 +162,14 @@ updateWorld time world = considerExit (destroyOutOfBounds (tickWorld (tickPlayer
     tickWorld :: World -> World
     tickWorld world = tickProjectiles (updateWorldFromInput world)
     tickProjectiles :: World -> World
-    tickProjectiles world = world & projectiles.mapped.projectileObject %~ (\x -> tick staticObjects x time)
+    tickProjectiles world = world & projectiles .~ (catMaybes (map (tickProjectile time) (world^.projectiles)))
+    tickProjectile :: Time -> Projectile -> Maybe Projectile
+    tickProjectile time p
+      | p^.age > maxProjectileAge = Nothing
+      | otherwise = Just $ p & projectileObject .~ tick staticObjects (p^.projectileObject) time
+                             & age +~ time
+    maxProjectileAge :: Float
+    maxProjectileAge = 5.0
     expandedWorldBounds :: World -> (Int, Int)
     expandedWorldBounds world = let (height, width) = world^.mapSize in (3 * height, 3 * width)
     destroyOutOfBounds :: World -> World
