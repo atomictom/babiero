@@ -4,70 +4,59 @@
 
 module Object
     ( Object(Object)
-    , _posX
-    , _posY
-    , _width
-    , _height
     , staticObject
     , movingObject
-    , width
-    , height
-    , posX
-    , posY
-    , speedX
-    , speedY
-    , accX
-    , accY
+    , rect
+    , vel
+    , acc
     , grounded
     , aabbCollision
     , tick
-    , middle
-    , top
-    , bottom
-    , left
-    , right
     ) where
 
 import           Control.Applicative          ((<|>))
 import           Control.Lens
 import           Data.List                    (foldl')
+import           Geometry
 import           Graphics.Gloss.Data.Vector   (magV, mulSV)
 import           Graphics.Gloss.Geometry.Line
 import           System.IO.Unsafe             (unsafePerformIO)
 import           Text.Printf
+import           Vector
 
 unsafePrint :: Show a => a -> a
-unsafePrint a = seq (unsafePerformIO (print a)) a
+-- unsafePrint a = seq (unsafePerformIO (print a)) a
+unsafePrint = id
 
 unsafePrintf :: (PrintfArg a, Show a) => String -> a -> a
-unsafePrintf s a = seq (unsafePerformIO (putStrLn (printf s a))) a
+-- unsafePrintf s a = seq (unsafePerformIO (putStrLn (printf s a))) a
+unsafePrintf s = id
 
 debug :: Show a => String -> a -> a
-debug s a = seq (unsafePerformIO (putStrLn (s ++ show a))) a
+-- debug s a = seq (unsafePerformIO (putStrLn (s ++ show a))) a
+debug s = id
 
-type Vector = (Float, Float)
 type Time = Float
 type Segment = (Vector, Vector)
 
 -- The origin of an object is the bottom left corner (that is, the _posX is the
 -- left side of the object and the _posY is the bottom of the object).
-data Object = Object { _width    :: Float
-                     , _height   :: Float
-                     , _posX     :: Float
-                     , _posY     :: Float
-                     , _speedX   :: Float
-                     , _speedY   :: Float
-                     , _accX     :: Float
-                     , _accY     :: Float
+data Object = Object { _rect     :: Rect
+                     , _vel      :: Vector
+                     , _acc      :: Vector
                      , _grounded :: Bool }
             deriving (Show, Eq)
 $(makeLenses ''Object)
 
+instance Rectangular Object where
+  toRect obj = obj^.rect
+
 data Side = Top | Bottom | LeftSide | RightSide
           deriving (Show, Eq)
-data Collision = Collision { _side   :: Side
+data Collision = Collision { _side          :: Side
                            -- vector is the position of the object just before collision
-                           , _vector :: Vector }
+                           , _vector        :: Vector
+                           , _fractionMoved :: Float }
                deriving (Show, Eq)
 $(makeLenses ''Collision)
 
@@ -75,26 +64,13 @@ gravity :: Float
 gravity = -240
 
 staticObject :: Float -> Float -> Float -> Float -> Object
-staticObject width height x y = Object { _width = width
-                                       , _height = height
-                                       , _posX = x
-                                       , _posY = y
-                                       , _speedX = 0
-                                       , _speedY = 0
-                                       , _accX = 0
-                                       , _accY = 0
+staticObject width height x y = Object { _rect = makeRect (x, y) width height
+                                       , _vel = zero
+                                       , _acc = zero
                                        , _grounded = False }
 
 movingObject :: Float -> Float -> Vector -> Vector -> Object
-movingObject width height pos vel = Object { _width = width
-                                           , _height = height
-                                           , _posX = fst pos
-                                           , _posY = snd pos
-                                           , _speedX = fst vel
-                                           , _speedY = snd vel
-                                           , _accX = 0
-                                           , _accY = 0
-                                           , _grounded = False }
+movingObject width height pos@(x, y) v = staticObject width height x y & vel .~ v
 
 tick :: [Object] -> Object -> Time -> Object
 tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic time) time) time
@@ -104,8 +80,8 @@ tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic ti
       case dynamicClosestCollision statics dynamic time of
            Nothing -> moveObject obj time & grounded .~ False
            Just c -> let (newX, newY) = adjustForSide obj c
-                     in obj & posX .~ newX
-                            & posY .~ newY
+                     in obj & rect.pos.vec.x .~ newX
+                            & rect.pos.vec.y .~ newY
                             & speedLensForSide (c^.side) .~ 0
                             & accLensForSide (c^.side) .~ 0
                             & grounded .~ (c^.side == Top)
@@ -128,39 +104,30 @@ tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic ti
     epsilon :: Float
     epsilon = 0.1
     speedLensForSide :: Side -> Lens' Object Float
-    speedLensForSide Top       = speedY
-    speedLensForSide Bottom    = speedY
-    speedLensForSide LeftSide  = speedX
-    speedLensForSide RightSide = speedX
+    speedLensForSide Top       = vel.vec.y
+    speedLensForSide Bottom    = vel.vec.y
+    speedLensForSide LeftSide  = vel.vec.x
+    speedLensForSide RightSide = vel.vec.x
     accLensForSide :: Side -> Lens' Object Float
-    accLensForSide Top       = accY
-    accLensForSide Bottom    = accY
-    accLensForSide LeftSide  = accX
-    accLensForSide RightSide = accX
+    accLensForSide Top       = acc.vec.y
+    accLensForSide Bottom    = acc.vec.y
+    accLensForSide LeftSide  = acc.vec.x
+    accLensForSide RightSide = acc.vec.x
     updateSpeed :: Object -> Time -> Object
     updateSpeed obj time = obj
-                         & speedX +~ (obj^.accX * time)
-                         & speedY +~ (obj^.accY * time)
+                         & vel.vec.x +~ (obj^.acc.vec.x * time)
+                         & vel.vec.y +~ (obj^.acc.vec.y * time)
     applyGravity :: Object -> Time -> Object
-    applyGravity obj time = obj & accY +~ (gravity * time)
+    applyGravity obj time = obj & acc.vec.y +~ (gravity * time)
 
 
 moveObject :: Object -> Time -> Object
 moveObject obj time = let (offsetX, offsetY) = nextOffset obj time in
-                      obj & posX +~ offsetX
-                          & posY +~ offsetY
-
-position :: Object -> Vector
-position obj = (obj^.posX, obj^.posY)
+                      obj & rect.pos.vec.x +~ offsetX
+                          & rect.pos.vec.y +~ offsetY
 
 nextOffset :: Object -> Time -> Vector
-nextOffset obj time = (obj^.speedX * time, obj^.speedY * time)
-
-vectorDiff :: Vector -> Vector -> Vector
-vectorDiff (x1, y1) (x2, y2) = (x1 - x2, y1 - y2)
-
-vectorAdd :: Vector -> Vector -> Vector
-vectorAdd (x1, y1) (x2, y2) = (x1 + x2, y1 + y2)
+nextOffset obj time = (obj^.vel.vec.x * time, obj^.vel.vec.y * time)
 
 data Quadrant = Zero | TopRight | BottomRight | TopLeft | BottomLeft
 
@@ -181,59 +148,18 @@ closestCollision obj (Just c1) (Just c2)
   | otherwise = Just c2
   where
     distanceFromObj :: Vector -> Float
-    distanceFromObj = magV . vectorDiff (position obj)
-
-midX :: Object -> Float
-midX obj = obj^.posX + (obj^.width / 2)
-
-midY :: Object -> Float
-midY obj = obj^.posY + (obj^.height / 2)
-
-middle :: Object -> Vector
-middle obj = (midX obj, midY obj)
-
-bottom :: Object -> Float
-bottom obj = obj^.posY
-
-left :: Object -> Float
-left obj = obj^.posX
-
-top :: Object -> Float
-top obj = obj^.posY + obj^.height
-
-right :: Object -> Float
-right obj = obj^.posX + obj^.width
-
-topRight :: Object -> Vector
-topRight obj = (right obj, top obj)
-
-topLeft :: Object -> Vector
-topLeft obj = (left obj, top obj)
-
-bottomRight :: Object -> Vector
-bottomRight obj = (right obj, bottom obj)
-
-bottomLeft :: Object -> Vector
-bottomLeft obj = (left obj, bottom obj)
-
-posV :: Object -> Vector
-posV obj = (obj^.posX, obj^.posY)
-
-speedV :: Object -> Vector
-speedV obj = (obj^.speedX, obj^.speedY)
-
-accV :: Object -> Vector
-accV obj = (obj^.accX, obj^.accY)
+    distanceFromObj = mag . sub (obj^.rect.pos)
 
 type Interval = (Float, Float)
 
 timeIntervalCollision :: Object -> Time -> Object -> Maybe Collision
 timeIntervalCollision dynamic time static = do
   (minT, maxT) <- timeInterval
-  aabbCollision dynamic (debug "adjustedTime: " $ minT * debug "originalTime: " time) static
+  collision <- aabbCollision dynamic (minT * time) static
+  return $ collision & fractionMoved .~ minT
   where
-    movedX = dynamic^.speedX * time
-    movedY = dynamic^.speedY * time
+    movedX = dynamic^.vel.vec.x * time
+    movedY = dynamic^.vel.vec.y * time
     dynamicMinX = min (left dynamic) (left dynamic + movedX)
     dynamicMaxX = max (right dynamic) (right dynamic + movedX)
     dynamicMinY = min (bottom dynamic) (bottom dynamic + movedY)
@@ -253,25 +179,25 @@ timeIntervalCollision dynamic time static = do
       | otherwise = x
     timeInterval :: Maybe Interval
     timeInterval = do
-      (overlapMinX, overlapMaxX) <- debug "overlapX: " overlapX
-      (overlapMinY, overlapMaxY) <- debug "overlapY: " overlapY
-      let intervalTimeMinX = debug "intervalTimeMinX: " $ case compare movedX 0 of
+      (overlapMinX, overlapMaxX) <- overlapX
+      (overlapMinY, overlapMaxY) <- overlapY
+      let intervalTimeMinX = case compare movedX 0 of
                                   EQ -> 0
-                                  GT -> (overlapMinX - (dynamic^.posX + dynamic^.width)) / movedX
-                                  LT -> (overlapMaxX - dynamic^.posX) / movedX
-      let intervalTimeMaxX = debug "intervalTimeMaxX: " $ case compare movedX 0 of
+                                  GT -> (overlapMinX - (dynamic^.rect.pos.vec.x + dynamic^.rect.width)) / movedX
+                                  LT -> (overlapMaxX - dynamic^.rect.pos.vec.x) / movedX
+      let intervalTimeMaxX = case compare movedX 0 of
                                   EQ -> 1
-                                  GT -> (overlapMaxX - dynamic^.posX) / movedX
-                                  LT -> (overlapMinX - (dynamic^.posX + dynamic^.width)) / movedX
-      let intervalTimeMinY = debug "intervalTimeMinY: " $ case compare movedY 0 of
+                                  GT -> (overlapMaxX - dynamic^.rect.pos.vec.x) / movedX
+                                  LT -> (overlapMinX - (dynamic^.rect.pos.vec.x + dynamic^.rect.width)) / movedX
+      let intervalTimeMinY = case compare movedY 0 of
                                   EQ -> 0
-                                  GT -> (overlapMinY - (dynamic^.posY + dynamic^.height)) / movedY
-                                  LT -> (overlapMaxY - (debug "Dynamic: " dynamic^.posY)) / debug "movedY: " movedY
-      let intervalTimeMaxY = debug "intervalTimeMaxY: " $ case compare movedY 0 of
+                                  GT -> (overlapMinY - (dynamic^.rect.pos.vec.y + dynamic^.rect.height)) / movedY
+                                  LT -> (overlapMaxY - (dynamic^.rect.pos.vec.y)) / movedY
+      let intervalTimeMaxY = case compare movedY 0 of
                                   EQ -> 1
-                                  GT -> (overlapMaxY - dynamic^.posY) / movedY
-                                  LT -> (overlapMinY - (dynamic^.posY + dynamic^.height)) / movedY
-      debug "timeInterval: " $ overlap (intervalTimeMinX, intervalTimeMaxX) (intervalTimeMinY, intervalTimeMaxY)
+                                  GT -> (overlapMaxY - dynamic^.rect.pos.vec.y) / movedY
+                                  LT -> (overlapMinY - (dynamic^.rect.pos.vec.y + dynamic^.rect.height)) / movedY
+      overlap (intervalTimeMinX, intervalTimeMaxX) (intervalTimeMinY, intervalTimeMaxY)
 
 
 -- This is using separating axis theorem (SAT) on squares to do a series of
@@ -295,10 +221,10 @@ aabbCollision dynamic time o2
     -- on.
     shortestPenetration :: Collision
     shortestPenetration
-      | shorterX && leftOf = Collision LeftSide (o1^.posX - penetrationX, o1^.posY)
-      | shorterX && rightOf = Collision RightSide (o1^.posX + penetrationX, o1^.posY)
-      | shorterY && below = Collision Bottom (o1^.posX, o1^.posY - penetrationY)
-      | shorterY && above = Collision Top (o1^.posX, o1^.posY + penetrationY)
+      | shorterX && leftOf = Collision LeftSide (o1^.rect.pos.vec.x - penetrationX, o1^.rect.pos.vec.y) 0
+      | shorterX && rightOf = Collision RightSide (o1^.rect.pos.vec.x + penetrationX, o1^.rect.pos.vec.y) 0
+      | shorterY && below = Collision Bottom (o1^.rect.pos.vec.x, o1^.rect.pos.vec.y - penetrationY) 0
+      | shorterY && above = Collision Top (o1^.rect.pos.vec.x, o1^.rect.pos.vec.y + penetrationY) 0
     shorterX :: Bool
     shorterX = penetrationX <= penetrationY
     shorterY :: Bool

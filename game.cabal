@@ -4,7 +4,7 @@ cabal-version: 1.12
 --
 -- see: https://github.com/sol/hpack
 --
--- hash: 3f0ffc794b919b97e7ead329817038736c8cd7251820a458bc5bf9e881836021
+-- hash: cf58b60692e0e5ef4940a410df8f3dcba925d659de8054b3e40a38f0a2ae0da9
 
 name:           game
 version:        0.1.0.0
@@ -28,8 +28,11 @@ source-repository head
 library
   exposed-modules:
       Draw
+      Geometry
       Input
+      Menu
       Object
+      Vector
       World
   other-modules:
       Paths_game

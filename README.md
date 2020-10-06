@@ -19,7 +19,6 @@
 [x] Better collisions for bullets.
 [x] Add tiles as entities
 [x] Garbage collect bullets: age.
-[ ] Add a tile grid system
 [ ] Add a menu (with actions: "continue", "quit")
 [ ] Add collision actions
 [ ] Garbage collect bullets: collision.
@@ -30,6 +29,7 @@
 [ ] Add bullet damage.
 [ ] Add bullet ownership.
 [ ] Add hookshot.
+[ ] Add a tile grid system
 [ ] Make movement use acceleration (less jumpy).
 [ ] Make avatar beautiful.
 [ ] Add debug view (logging) to the screen.
