@@ -1,11 +1,14 @@
 module Input (handleInput) where
 
 import           Control.Lens
+import           Data.Monoid                          (mconcat)
+import           Data.Semigroup                       (First (..))
+import           Geometry
 import qualified Graphics.Gloss.Interface.IO.Interact as Interact
 import           Menu
+import           Text.Printf
+import           Vector
 import           World
-
-type Vector = (Float, Float)
 
 keyDown :: Interact.KeyState -> Bool
 keyDown Interact.Up   = False
@@ -25,16 +28,32 @@ processGameKey _ _ input                       = input
 processGameMotion :: Vector -> World -> World
 processGameMotion vector world = world & commands.aim .~ vector
 
-processMenuKey :: Interact.Event -> World -> World
-processMenuKey (Interact.EventKey key state _ pos) world = world
+processGameEvent :: Interact.Event -> World -> IO World
+processGameEvent (Interact.EventKey key state _ _) world =
+  return $ world & commands .~ processGameKey key state (world^.commands)
+processGameEvent (Interact.EventMotion vector) world = return $ processGameMotion vector world
+processGameEvent _ world = return world
 
-process :: Interact.Event -> World -> World
-process event@(Interact.EventKey key state _ _) world =
-  if world^.paused
-     then processMenuKey event world
-     else world & commands .~ processGameKey key state (world^.commands)
-process (Interact.EventMotion vector) world = processGameMotion vector world
-process _ world = world
+processMenuClick :: Vector -> World -> IO World
+processMenuClick pos world = do
+  printf "Clicked %s: %s\n" (show pos) (show maybeAction)
+  return $ world & menu.selection .~ maybeAction
+  where
+    maybeAction :: Maybe PauseMenuAction
+    maybeAction = getFirst <$> mconcat (map maybeClick (world^.menu.buttons))
+    maybeClick :: Button a -> Maybe (First a)
+    maybeClick button
+      | pointInRect pos (button^.rect) = Just (First (button^.action))
+      | otherwise = Nothing
+
+processMenuEvent :: Interact.Event -> World -> IO World
+processMenuEvent (Interact.EventKey (Interact.SpecialKey Interact.KeyEsc) Interact.Down _ _) world =
+  return $ world & commands.unpause .~ True
+processMenuEvent (Interact.EventKey (Interact.MouseButton Interact.LeftButton) Interact.Down _ pos) world =
+  processMenuClick pos world
+processMenuEvent _ world = return world
 
 handleInput :: Interact.Event -> World -> IO World
-handleInput event world = return $ process event world
+handleInput event world
+  | world^.paused = processMenuEvent event world
+  | otherwise = processGameEvent event world

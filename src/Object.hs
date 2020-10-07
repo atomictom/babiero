@@ -1,16 +1,17 @@
-{-# LANGUAGE ApplicativeDo   #-}
-{-# LANGUAGE RankNTypes      #-}
-{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE ApplicativeDo          #-}
+{-# LANGUAGE DuplicateRecordFields  #-}
+{-# LANGUAGE FlexibleInstances      #-}
+{-# LANGUAGE FunctionalDependencies #-}
+{-# LANGUAGE RankNTypes             #-}
+{-# LANGUAGE TemplateHaskell        #-}
 
 module Object
     ( Object(Object)
     , staticObject
     , movingObject
-    , rect
     , vel
     , acc
     , grounded
-    , aabbCollision
     , tick
     ) where
 
@@ -46,7 +47,7 @@ data Object = Object { _rect     :: Rect
                      , _acc      :: Vector
                      , _grounded :: Bool }
             deriving (Show, Eq)
-$(makeLenses ''Object)
+$(makeFieldsNoPrefix ''Object)
 
 instance Rectangular Object where
   toRect obj = obj^.rect

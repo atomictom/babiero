@@ -19,7 +19,7 @@
 [x] Better collisions for bullets.
 [x] Add tiles as entities
 [x] Garbage collect bullets: age.
-[ ] Add a menu (with actions: "continue", "quit")
+[x] Add a menu (with actions: "continue", "quit")
 [ ] Add collision actions
 [ ] Garbage collect bullets: collision.
 [ ] Change "grounded" to a collision action

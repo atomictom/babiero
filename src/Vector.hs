@@ -1,12 +1,15 @@
-{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE DuplicateRecordFields  #-}
+{-# LANGUAGE FlexibleInstances      #-}
+{-# LANGUAGE FunctionalDependencies #-}
+{-# LANGUAGE TemplateHaskell        #-}
 
 module Vector
   (Vector
   , Vec
   , zero
   , vec
-  , x
-  , y
+  , HasX(..)
+  , HasY(..)
   , add
   , sub
   , invert
@@ -28,13 +31,13 @@ type Vector = (Float, Float)
 data Vec = Vec{ _x :: Float
               , _y :: Float }
           deriving (Eq, Ord)
-$(makeLenses ''Vec)
+$(makeFieldsNoPrefix ''Vec)
 
 instance Show Vec where
   show Vec { _x = x, _y = y} = printf "<%f, %f>" x y
 
-fromVector :: Vec-> (Float, Float)
-fromVector Vec{_x = x, _y = y} = (x, y)
+fromVector :: Vec -> (Float, Float)
+fromVector Vec {_x = x, _y = y} = (x, y)
 
 toVector :: (Float, Float) -> Vec
 toVector (x, y) = Vec {_x = x, _y = y}

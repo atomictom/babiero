@@ -10,11 +10,11 @@ import           Object
 import           Vector
 import           World
 
-translateFromWorldSpace :: Object -> Gloss.Picture -> Gloss.Picture
-translateFromWorldSpace obj = Gloss.translate x' y'
+translateFromWorldSpace :: (Rectangular a) => a -> Gloss.Picture -> Gloss.Picture
+translateFromWorldSpace a = Gloss.translate x' y'
   where
-    x' = obj^.rect.pos.vec.x + (obj^.rect.width / 2)
-    y' = obj^.rect.pos.vec.y + (obj^.rect.height / 2)
+    x' = a^.to toRect.pos.vec.x + (a^.to toRect.width / 2)
+    y' = a^.to toRect.pos.vec.y + (a^.to toRect.height / 2)
 
 drawPlayer :: Object -> Gloss.Picture
 drawPlayer obj = translateFromWorldSpace obj (avatar (obj^.rect.height))
@@ -28,7 +28,7 @@ drawPlatform obj = translateFromWorldSpace obj platform
     platform = Gloss.rectangleSolid (obj^.rect.width) (obj^.rect.height)
 
 drawTile :: IntMap.IntMap Gloss.Picture -> Tile -> Gloss.Picture
-drawTile images tile = translateFromWorldSpace (tile^.tileObject) img
+drawTile images tile = translateFromWorldSpace (tile^.object) img
   where
     img = Gloss.Scale 0.286 0.286 $ images IntMap.! fromEnum (tile^.tileType)
 
@@ -41,39 +41,39 @@ drawProjectile obj = translateFromWorldSpace obj projectile
     projectile = Gloss.circleSolid (obj^.rect.height)
 
 drawMenu :: World -> IO Gloss.Picture
-drawMenu world = return $ Gloss.pictures [drawButtons (world^.mapSize) (world^.menu)]
+drawMenu world = return $ Gloss.pictures [drawBackground, drawTitle, drawButtons (world^.mapSize) (world^.menu)]
   where
     drawBackground :: Gloss.Picture
     drawBackground = let (width, height) = world^.mapSize in
                      Gloss.color Color.magenta (Gloss.rectangleSolid (fromIntegral width) (fromIntegral height))
     drawTitle :: Gloss.Picture
-    drawTitle = Gloss.text (world^.menu.title)
-    drawButton :: (Show a, Enum a, Bounded a) => (Int, Int) -> Menu a -> a -> Gloss.Picture
-    drawButton size menu item = let rect = buttonPosition size menu item
-                                    red = Gloss.color Color.red
-                                    button = Gloss.rectangleSolid (rect^.menuWidth) (rect^.menuHeight)
-                                    -- button = Gloss.rectangleSolid 200 200
-                                    text = Gloss.text (show item)
-                                    -- translate = uncurry Gloss.translate (rect^.pos)
-                                    translate = id
-                                    in
-                                    translate $ Gloss.Pictures [red button, text]
-    drawButtons :: (Show a, Enum a, Bounded a) => (Int, Int) -> Menu a -> Gloss.Picture
-    drawButtons size menu = Gloss.Pictures $ map (drawButton size menu) (menu^.menuItems)
+    drawTitle = Gloss.translate (-170) 0 $ Gloss.text (world^.menu.title)
+    drawButton :: (Show a) => (Int, Int) -> Menu a -> Button a -> Gloss.Picture
+    drawButton size menu button = let red = Gloss.color Color.red
+                                      drawButton = Gloss.rectangleSolid (button^.rect.width) (button^.rect.height)
+                                      text = Gloss.scale 0.25 0.25 $ Gloss.text (show (button^.action))
+                                      textWidthAdjust = button^.rect.width * (-0.5) + 10
+                                      textHeightAdjust = button^.rect.height * (-0.5) + 10
+                                      textTranslate = Gloss.translate textWidthAdjust textHeightAdjust
+                                      translate = translateFromWorldSpace button
+                                      in
+                                      translate $ red drawButton <> textTranslate text
+    drawButtons :: (Show a) => (Int, Int) -> Menu a -> Gloss.Picture
+    drawButtons size menu = Gloss.Pictures $ map (drawButton size menu) (menu^.buttons)
 
 drawScene :: World -> IO Gloss.Picture
 drawScene world = return $ Gloss.pictures $ drawProjectiles ++ drawPlatforms ++ drawTiles ++ [aimPicture, playerPicture]
   where
     drawPlatforms :: [Gloss.Picture]
-    drawPlatforms = map (drawPlatform . view platformObject) (world^.platforms)
+    drawPlatforms = map (drawPlatform . view object) (world^.platforms)
     drawTiles :: [Gloss.Picture]
     drawTiles = map (drawTile (world^.images)) (world^.tiles)
     playerPicture :: Gloss.Picture
-    playerPicture = drawPlayer (world^.player.playerObject)
+    playerPicture = drawPlayer (world^.player.object)
     aimPicture :: Gloss.Picture
-    aimPicture = drawAim (world^.player.playerObject) (world^.commands.aim)
+    aimPicture = drawAim (world^.player.object) (world^.commands.aim)
     drawProjectiles :: [Gloss.Picture]
-    drawProjectiles = map (drawProjectile . view projectileObject) (world^.projectiles)
+    drawProjectiles = map (drawProjectile . view object) (world^.projectiles)
 
 drawWorld :: World -> IO Gloss.Picture
 drawWorld world = if world^.paused

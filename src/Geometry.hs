@@ -1,12 +1,17 @@
-{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE DuplicateRecordFields  #-}
+{-# LANGUAGE FlexibleInstances      #-}
+{-# LANGUAGE FunctionalDependencies #-}
+{-# LANGUAGE TemplateHaskell        #-}
 
 module Geometry
-  ( Rectangular(..)
-  , Rect
+  ( Rect
+  , HasRect(..)
+  , HasPos(..)
+  , HasWidth(..)
+  , HasHeight(..)
+  , Rectangular(..)
   , makeRect
-  , pos
-  , width
-  , height
+  , pointInRect
   ) where
 
 import           Control.Lens
@@ -16,12 +21,24 @@ data Rect = Rect { _pos    :: Vector
                  , _width  :: Float
                  , _height :: Float }
           deriving (Show, Eq)
-$(makeLenses ''Rect)
+$(makeFieldsNoPrefix ''Rect)
+
+class HasRect s a | s -> a where
+  rect :: Lens' s a
 
 makeRect :: Vector -> Float -> Float -> Rect
 makeRect pos width height = Rect { _pos = pos
                                  , _width = width
                                  , _height = height }
+
+pointInRect :: Vector -> Rect -> Bool
+pointInRect (x, y) Rect { _pos = (x', y'), _width = width, _height = height }
+  | x < x' = False
+  | x > x' + width = False
+  | y < y' = False
+  | y > y' + height = False
+  | otherwise = True
+
 
 class Rectangular a where
   toRect :: a -> Rect
