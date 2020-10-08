@@ -73,6 +73,9 @@ staticObject width height x y = Object { _rect = makeRect (x, y) width height
 movingObject :: Float -> Float -> Vector -> Vector -> Object
 movingObject width height pos@(x, y) v = staticObject width height x y & vel .~ v
 
+class Colliding a b where
+  collision :: (a, b) -> (a, b)
+
 tick :: [Object] -> Object -> Time -> Object
 tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic time) time) time
   where

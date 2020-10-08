@@ -11,8 +11,8 @@ import           Input
 import           World
 
 sprites :: [(TileType, FilePath)]
-sprites = [ (Stone, "assets/castle.png")
-          , (Dirt, "assets/castle.png") ]
+sprites = [ (Stone, "assets/castleCenter.png")
+          , (Dirt, "assets/grassCenter.png") ]
 
 readPng :: FilePath -> IO Gloss.Picture
 readPng path = do

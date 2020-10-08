@@ -121,7 +121,7 @@ initWorld mapSize = World { _paused = False
     platforms :: [Platform]
     platforms = [floor, floatingPlatform, verticalPlatform]
     tiles :: [Tile]
-    tiles = floatingTiles ++ bottomTiles ++ leftTiles ++ rightTiles
+    tiles = floatingTiles ++ bottomTiles ++ leftTiles ++ rightTiles ++ dirtTiles
     mkTilePlatform :: Vector -> [Tile]
     mkTilePlatform (x, y) = map (mkTile Stone . (\i -> (x + i * 20, y))) [1..8]
     floatingTiles :: [Tile]
@@ -142,6 +142,13 @@ initWorld mapSize = World { _paused = False
     leftTiles = map (mkTile Stone . (\i -> (-400, i * 20 - 300))) [0..30]
     rightTiles :: [Tile]
     rightTiles = map (mkTile Stone . (\i -> (380, i * 20 - 300))) [0..30]
+    mkDirtPyramid :: Vector -> [Tile]
+    mkDirtPyramid (x, y) = do
+      height <- [0..4]
+      width <- [0..((4 - height) * 2)]
+      return $ mkTile Dirt ((height + width) * 20 + x, height * 20 + y)
+    dirtTiles :: [Tile]
+    dirtTiles = mkDirtPyramid (-320, -280)
 
 mkTile :: TileType -> Vector -> Tile
 mkTile tiletype (x, y) = Tile { _tileType = tiletype
