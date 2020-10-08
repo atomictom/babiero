@@ -20,6 +20,8 @@
 [x] Add tiles as entities
 [x] Garbage collect bullets: age.
 [x] Add a menu (with actions: "continue", "quit")
+[x] Make a nicer, tile-only map
+[ ] Add a map maker mode
 [ ] Add collision actions
 [ ] Garbage collect bullets: collision.
 [ ] Change "grounded" to a collision action

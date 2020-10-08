@@ -19,6 +19,7 @@ processGameKey (Interact.Char 'a') state input = input & moveLeft .~  keyDown st
 processGameKey (Interact.Char 'd') state input = input & moveRight .~ keyDown state
 processGameKey (Interact.Char 'k') state input = input & respawn .~ keyDown state
 processGameKey (Interact.Char 'w') state input = input & jump .~ keyDown state
+processGameKey (Interact.Char 'q') state input = input & fastExit .~ keyDown state
 processGameKey (Interact.SpecialKey Interact.KeySpace) state input = input & jump .~ keyDown state
 processGameKey (Interact.SpecialKey Interact.KeyBackspace) state input = input & fastExit .~ keyDown state
 processGameKey (Interact.SpecialKey Interact.KeyEsc) state input = input & pause .~ keyDown state

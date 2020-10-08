@@ -98,7 +98,7 @@ tileSize = 20 :: Float
 initWorld :: (Int, Int) -> World
 initWorld mapSize = World { _paused = False
                           , _player = initPlayer
-                          , _platforms = platforms
+                          , _platforms = [] --platforms
                           , _tiles = tiles
                           , _commands = initInputState
                           , _mapSize = mapSize
@@ -121,13 +121,27 @@ initWorld mapSize = World { _paused = False
     platforms :: [Platform]
     platforms = [floor, floatingPlatform, verticalPlatform]
     tiles :: [Tile]
-    tiles = map (mkTile Stone) [(-120, -60), (-100, -60), (-80, -60), (-60, -60), (-40, -60), (-20, -60), (0, -60)]
+    tiles = floatingTiles ++ bottomTiles ++ leftTiles ++ rightTiles
+    mkTilePlatform :: Vector -> [Tile]
+    mkTilePlatform (x, y) = map (mkTile Stone . (\i -> (x + i * 20, y))) [1..8]
+    floatingTiles :: [Tile]
+    floatingTiles = concat [ mkTilePlatform (-120, -200)
+                           , mkTilePlatform (60, 0)
+                           , mkTilePlatform (-120, 140)
+                           , mkTilePlatform (-240, 200)
+                           , mkTilePlatform (200, -100) ]
     floor :: Platform
     floor = Platform { _object = staticObject 200 10 0 0 }
     floatingPlatform :: Platform
     floatingPlatform = Platform { _object = staticObject 200 10 (-100) 90 }
     verticalPlatform :: Platform
     verticalPlatform = Platform { _object = staticObject 10 200 50 40 }
+    bottomTiles :: [Tile]
+    bottomTiles = [mkTile Stone (i * 20 - 400, -300) | i <- [0..40], i < 19 || i > 21]
+    leftTiles :: [Tile]
+    leftTiles = map (mkTile Stone . (\i -> (-400, i * 20 - 300))) [0..30]
+    rightTiles :: [Tile]
+    rightTiles = map (mkTile Stone . (\i -> (380, i * 20 - 300))) [0..30]
 
 mkTile :: TileType -> Vector -> Tile
 mkTile tiletype (x, y) = Tile { _tileType = tiletype
@@ -229,7 +243,7 @@ updateWorld time world
     destroyOutOfBounds :: World -> World
     destroyOutOfBounds world = flip execState world $ do
       world <- get
-      when (objectOutOfBounds (world^.player.object) (world^.mapSize)) $
+      when (objectOutOfBounds (world^.player.object) (expandedWorldBounds world)) $
          player .= spawnPlayer
       let (mapHeight, mapWidth) = world^.mapSize
       projectiles %= filter (\p -> not (objectOutOfBounds (p^.object) (expandedWorldBounds world)))
