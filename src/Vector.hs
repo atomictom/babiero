@@ -24,7 +24,7 @@ module Vector
   ) where
 
 import           Control.Lens
-import           Graphics.Gloss.Geometry.Angle
+import           Graphics.Gloss.Geometry.Angle (normalizeAngle)
 import           Text.Printf                   (printf)
 
 type Vector = (Float, Float)

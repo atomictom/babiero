@@ -7,6 +7,7 @@
 
 module Object
     ( Object(Object)
+    , HasObject(..)
     , staticObject
     , movingObject
     , vel
@@ -19,23 +20,7 @@ import           Control.Applicative          ((<|>))
 import           Control.Lens
 import           Data.List                    (foldl')
 import           Geometry
-import           Graphics.Gloss.Data.Vector   (magV, mulSV)
-import           Graphics.Gloss.Geometry.Line
-import           System.IO.Unsafe             (unsafePerformIO)
-import           Text.Printf
 import           Vector
-
-unsafePrint :: Show a => a -> a
--- unsafePrint a = seq (unsafePerformIO (print a)) a
-unsafePrint = id
-
-unsafePrintf :: (PrintfArg a, Show a) => String -> a -> a
--- unsafePrintf s a = seq (unsafePerformIO (putStrLn (printf s a))) a
-unsafePrintf s = id
-
-debug :: Show a => String -> a -> a
--- debug s a = seq (unsafePerformIO (putStrLn (s ++ show a))) a
-debug s = id
 
 type Time = Float
 type Segment = (Vector, Vector)
@@ -48,6 +33,9 @@ data Object = Object { _rect     :: Rect
                      , _grounded :: Bool }
             deriving (Show, Eq)
 $(makeFieldsNoPrefix ''Object)
+
+class HasObject s a | s -> a where
+  object :: Lens' s a
 
 instance Rectangular Object where
   toRect obj = obj^.rect
@@ -73,8 +61,8 @@ staticObject width height x y = Object { _rect = makeRect (x, y) width height
 movingObject :: Float -> Float -> Vector -> Vector -> Object
 movingObject width height pos@(x, y) v = staticObject width height x y & vel .~ v
 
-class Colliding a b where
-  collision :: (a, b) -> (a, b)
+-- class Colliding a b where
+--   collision :: (a, b) -> (a, b)
 
 tick :: [Object] -> Object -> Time -> Object
 tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic time) time) time

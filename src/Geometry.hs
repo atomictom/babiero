@@ -39,7 +39,6 @@ pointInRect (x, y) Rect { _pos = (x', y'), _width = width, _height = height }
   | y > y' + height = False
   | otherwise = True
 
-
 class Rectangular a where
   toRect :: a -> Rect
 

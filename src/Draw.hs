@@ -7,6 +7,7 @@ import qualified Graphics.Gloss            as Gloss
 import qualified Graphics.Gloss.Data.Color as Color
 import           Menu
 import           Object
+import           Tile
 import           Vector
 import           World
 
@@ -21,11 +22,6 @@ drawPlayer obj = translateFromWorldSpace obj (avatar (obj^.rect.height))
   where
     avatar :: Float -> Gloss.Picture
     avatar height = Gloss.Circle (height / 2)
-
-drawPlatform :: Object -> Gloss.Picture
-drawPlatform obj = translateFromWorldSpace obj platform
-  where
-    platform = Gloss.rectangleSolid (obj^.rect.width) (obj^.rect.height)
 
 drawTile :: IntMap.IntMap Gloss.Picture -> Tile -> Gloss.Picture
 drawTile images tile = translateFromWorldSpace (tile^.object) img
@@ -62,10 +58,8 @@ drawMenu world = return $ Gloss.pictures [drawBackground, drawTitle, drawButtons
     drawButtons size menu = Gloss.Pictures $ map (drawButton size menu) (menu^.buttons)
 
 drawScene :: World -> IO Gloss.Picture
-drawScene world = return $ Gloss.pictures $ drawProjectiles ++ drawPlatforms ++ drawTiles ++ [aimPicture, playerPicture]
+drawScene world = return $ Gloss.pictures $ drawProjectiles ++ drawTiles ++ [aimPicture, playerPicture]
   where
-    drawPlatforms :: [Gloss.Picture]
-    drawPlatforms = map (drawPlatform . view object) (world^.platforms)
     drawTiles :: [Gloss.Picture]
     drawTiles = map (drawTile (world^.images)) (world^.tiles)
     playerPicture :: Gloss.Picture

@@ -4,10 +4,13 @@ import           Control.Lens
 import           Control.Monad                    (mapM)
 import qualified Data.IntMap.Strict               as IntMap
 import           Draw
+import           GameLoop
 import qualified Graphics.Gloss                   as Gloss
 import qualified Graphics.Gloss.Interface.IO.Game as Game
 import           Graphics.Gloss.Juicy             (loadJuicyPNG)
 import           Input
+import           Input.Process
+import           Tile
 import           World
 
 sprites :: [(TileType, FilePath)]
@@ -32,7 +35,7 @@ main :: IO ()
 main = do
   pictures <- loadPictures
   let world = initWorld mapSize & images .~ pictures
-  Game.playIO display bgColor ups world drawWorld handleInput updateWorld
+  Game.playIO display bgColor ups world drawWorld processInput updateWorld
   where
     mapSize = (800, 600)
     display = Gloss.InWindow "I am game" mapSize (10, 10)
