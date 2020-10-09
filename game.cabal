@@ -4,7 +4,7 @@ cabal-version: 1.12
 --
 -- see: https://github.com/sol/hpack
 --
--- hash: cfda250ff2a0d9318e6b22106d7d4951afeae57167547ed70d157146e4af3125
+-- hash: 74060f033077e5bef894f8c8321cf10d33a63db420cea3bb70c6a435c31d80f1
 
 name:           game
 version:        0.1.0.0
@@ -31,10 +31,10 @@ library
       GameLoop
       Geometry
       Input
-      Input.Process
       Menu
       Object
       Player
+      Process
       Projectile
       Tile
       Vector

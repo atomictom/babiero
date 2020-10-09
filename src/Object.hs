@@ -39,6 +39,7 @@ class HasObject s a | s -> a where
 
 instance Rectangular Object where
   toRect obj = obj^.rect
+  {-# INLINE toRect #-}
 
 data Side = Top | Bottom | LeftSide | RightSide
           deriving (Show, Eq)

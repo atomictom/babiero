@@ -3,15 +3,14 @@ module Main where
 import           Control.Lens
 import           Control.Monad                    (mapM)
 import qualified Data.IntMap.Strict               as IntMap
-import           Draw
-import           GameLoop
+import           Draw                             (drawWorld)
+import           GameLoop                         (updateWorld)
 import qualified Graphics.Gloss                   as Gloss
 import qualified Graphics.Gloss.Interface.IO.Game as Game
 import           Graphics.Gloss.Juicy             (loadJuicyPNG)
-import           Input
-import           Input.Process
-import           Tile
-import           World
+import           Process                          (processInput)
+import           Tile                             (TileType (..))
+import           World                            (images, initWorld)
 
 sprites :: [(TileType, FilePath)]
 sprites = [ (Stone, "assets/castleCenter.png")

@@ -1,7 +1,7 @@
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE FlexibleInstances     #-}
 
-module Input.Process (processInput) where
+module Process (processInput) where
 
 import           Control.Lens
 import           Data.Monoid                          (mconcat)
