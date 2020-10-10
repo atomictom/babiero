@@ -10,7 +10,6 @@ module Projectile
     ) where
 
 import           Control.Lens
-import           Geometry
 import           Object
 import           Vector
 

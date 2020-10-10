@@ -9,24 +9,26 @@ module Player
     , respawnPlayer
     , jumpPlayer
     , walkPlayer
+    , grounded
     ) where
 
 import           Control.Lens
-import           Geometry
 import           Input
 import           Object
 import           Vector
 
 walkSpeed = 180 :: Float
-jumpSpeed = 180 :: Float
+jumpSpeed = 240 :: Float
 
-newtype Player = Player { _object :: Object }
+data Player = Player { _object   :: Object
+                     , _grounded :: Bool }
 $(makeFieldsNoPrefix ''Player)
 
 data Direction = MoveLeft | MoveRight | Stay
 
 spawnPlayer :: Player
-spawnPlayer = Player { _object = staticObject 20 20 20 300 & vel.vec.y .~ -100}
+spawnPlayer = Player { _object = movingObject 20 20 (20, 300) (0, -100)
+                     , _grounded = False }
 
 respawnPlayer :: Input -> Player -> Player
 respawnPlayer cmds player
@@ -35,7 +37,7 @@ respawnPlayer cmds player
 
 jumpPlayer :: Input -> Player -> Player
 jumpPlayer cmds player
-  | (cmds^.jump) && (player^.object.grounded) = player & object.vel.vec.y .~ jumpSpeed
+  | (cmds^.jump) && (player^.grounded) = player & object.vel.vec.y .~ jumpSpeed
   | otherwise = player
 
 walkPlayer :: Input -> Player -> Player

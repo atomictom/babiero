@@ -8,15 +8,18 @@
 module Object
     ( Object(Object)
     , HasObject(..)
+    , Side(..)
+    , Collision
+    , HasSide(..)
+    , HasVector(..)
+    , HasFractionMoved(..)
     , staticObject
     , movingObject
     , vel
     , acc
-    , grounded
     , tick
     ) where
 
-import           Control.Applicative          ((<|>))
 import           Control.Lens
 import           Data.List                    (foldl')
 import           Geometry
@@ -29,8 +32,7 @@ type Segment = (Vector, Vector)
 -- left side of the object and the _posY is the bottom of the object).
 data Object = Object { _rect     :: Rect
                      , _vel      :: Vector
-                     , _acc      :: Vector
-                     , _grounded :: Bool }
+                     , _acc      :: Vector }
             deriving (Show, Eq)
 $(makeFieldsNoPrefix ''Object)
 
@@ -43,41 +45,40 @@ instance Rectangular Object where
 
 data Side = Top | Bottom | LeftSide | RightSide
           deriving (Show, Eq)
+
 data Collision = Collision { _side          :: Side
                            -- vector is the position of the object just before collision
                            , _vector        :: Vector
                            , _fractionMoved :: Float }
                deriving (Show, Eq)
-$(makeLenses ''Collision)
+$(makeFieldsNoPrefix ''Collision)
 
 gravity :: Float
-gravity = -240
+gravity = -10000
 
-staticObject :: Float -> Float -> Float -> Float -> Object
-staticObject width height x y = Object { _rect = makeRect (x, y) width height
+staticObject :: Float -> Float -> Vector -> Object
+staticObject width height pos = Object { _rect = makeRect pos width height
                                        , _vel = zero
-                                       , _acc = zero
-                                       , _grounded = False }
+                                       , _acc = zero }
 
 movingObject :: Float -> Float -> Vector -> Vector -> Object
-movingObject width height pos@(x, y) v = staticObject width height x y & vel .~ v
+movingObject width height pos v = staticObject width height pos & vel .~ v
 
 -- class Colliding a b where
 --   collision :: (a, b) -> (a, b)
 
-tick :: [Object] -> Object -> Time -> Object
+tick :: [Object] -> Object -> Time -> (Object, Maybe Collision)
 tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic time) time) time
   where
-    updatePosition :: Object -> Time -> Object
+    updatePosition :: Object -> Time -> (Object, Maybe Collision)
     updatePosition obj time =
       case dynamicClosestCollision statics dynamic time of
-           Nothing -> moveObject obj time & grounded .~ False
+           Nothing -> (moveObject obj time, Nothing)
            Just c -> let (newX, newY) = adjustForSide obj c
-                     in obj & rect.pos.vec.x .~ newX
-                            & rect.pos.vec.y .~ newY
-                            & speedLensForSide (c^.side) .~ 0
-                            & accLensForSide (c^.side) .~ 0
-                            & grounded .~ (c^.side == Top)
+                     in (obj & rect.pos.vec.x .~ newX
+                             & rect.pos.vec.y .~ newY
+                             & speedLensForSide (c^.side) .~ 0
+                             & accLensForSide (c^.side) .~ 0, Just c)
     allCollisions :: [Maybe Collision]
     allCollisions = map (timeIntervalCollision dynamic 0) statics ++ map (timeIntervalCollision dynamic time) statics
     -- allCollisions = map (timeIntervalCollision dynamic time) statics
@@ -106,13 +107,14 @@ tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic ti
     accLensForSide Bottom    = acc.vec.y
     accLensForSide LeftSide  = acc.vec.x
     accLensForSide RightSide = acc.vec.x
-    updateSpeed :: Object -> Time -> Object
-    updateSpeed obj time = obj
-                         & vel.vec.x +~ (obj^.acc.vec.x * time)
-                         & vel.vec.y +~ (obj^.acc.vec.y * time)
-    applyGravity :: Object -> Time -> Object
-    applyGravity obj time = obj & acc.vec.y +~ (gravity * time)
 
+applyGravity :: Object -> Time -> Object
+applyGravity obj time = obj & acc.vec.y .~ (gravity * time)
+
+updateSpeed :: Object -> Time -> Object
+updateSpeed obj time = obj
+                     & vel.vec.x +~ (obj^.acc.vec.x * time)
+                     & vel.vec.y +~ (obj^.acc.vec.y * time)
 
 moveObject :: Object -> Time -> Object
 moveObject obj time = let (offsetX, offsetY) = nextOffset obj time in

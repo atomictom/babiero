@@ -19,15 +19,11 @@ module World
 
 import           Control.Lens
 import qualified Data.IntMap.Strict as IntMap
-import           Geometry
 import qualified Graphics.Gloss     as Gloss
 import           Input
 import           Menu
-import           Object
 import           Player
 import           Projectile
-import           System.Exit        (exitSuccess)
-import           Text.Printf
 import           Tile
 import           Vector
 

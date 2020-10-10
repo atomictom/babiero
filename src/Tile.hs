@@ -12,7 +12,6 @@ module Tile
     ) where
 
 import           Control.Lens
-import           Geometry
 import           Object
 import           Vector
 
@@ -27,5 +26,5 @@ data Tile = Tile { _tileType :: TileType
 $(makeFieldsNoPrefix ''Tile)
 
 mkTile :: TileType -> Vector -> Tile
-mkTile tiletype (x, y) = Tile { _tileType = tiletype
-                              , _object = staticObject tileSize tileSize x y }
+mkTile tiletype pos = Tile { _tileType = tiletype
+                           , _object = staticObject tileSize tileSize pos }

@@ -1,7 +1,5 @@
-{-# LANGUAGE DuplicateRecordFields  #-}
-{-# LANGUAGE FlexibleInstances      #-}
-{-# LANGUAGE FunctionalDependencies #-}
-{-# LANGUAGE TemplateHaskell        #-}
+{-# LANGUAGE DuplicateRecordFields #-}
+{-# LANGUAGE FlexibleInstances     #-}
 
 module GameLoop (
   updateWorld
@@ -73,7 +71,9 @@ updateWorld time world
     staticObjects :: [Object]
     staticObjects = world^..tiles.traverse.object
     tickPlayer :: World -> World
-    tickPlayer world = world & player.object .~ tick staticObjects ((updatedPlayer world)^.object) time
+    tickPlayer world = let (obj', maybeCollision) = tick staticObjects (updatedPlayer world^.object) time
+                       in world & player.object .~  obj'
+                                & player.grounded .~ (maybeCollision^?_Just.side == Just Top)
     tickWorld :: World -> World
     tickWorld world = tickProjectiles (updateWorldFromInput world)
     tickProjectiles :: World -> World
@@ -81,8 +81,11 @@ updateWorld time world
     tickProjectile :: Time -> Projectile -> Maybe Projectile
     tickProjectile time p
       | p^.age > maxProjectileAge = Nothing
-      | otherwise = Just $ p & object .~ tick staticObjects (p^.object) time
-                             & age +~ time
+      | otherwise = let (obj', maybeCollision) = tick staticObjects (p^.object) time
+                        in case maybeCollision of
+                                Just _ -> Nothing
+                                Nothing -> Just $ p & object .~ obj'
+                                                    & age +~ time
     maxProjectileAge :: Float
     maxProjectileAge = 5.0
     expandedWorldBounds :: World -> (Int, Int)

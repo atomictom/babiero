@@ -21,16 +21,15 @@
 [x] Garbage collect bullets: age.
 [x] Add a menu (with actions: "continue", "quit")
 [x] Make a nicer, tile-only map
-[ ] Add a map maker mode
-[ ] Add collision actions
-[ ] Garbage collect bullets: collision.
-[ ] Change "grounded" to a collision action
+[x] Change "grounded" to a collision action
+[x] Garbage collect bullets: collision.
 [ ] Rate-limit shooting.
 [ ] Add elastic collisions.
 [ ] Add friction on collisions.
 [ ] Add bullet damage.
-[ ] Add bullet ownership.
+[ ] Add a map maker mode
 [ ] Add hookshot.
+[ ] Add bullet ownership.
 [ ] Add a tile grid system
 [ ] Make movement use acceleration (less jumpy).
 [ ] Make avatar beautiful.

@@ -15,7 +15,6 @@ module Menu (
   ) where
 
 import           Control.Lens
-import           Data.Monoid
 import           Geometry
 import           Vector
 
