@@ -18,6 +18,11 @@ module Object
     , vel
     , acc
     , tick
+    , timeIntervalCollision
+    , aabbCollision
+    , updateSpeed
+    , applyGravity
+    , moveObject
     ) where
 
 import           Control.Lens
@@ -86,15 +91,10 @@ tick statics dynamic time = updatePosition (updateSpeed (applyGravity dynamic ti
     dynamicClosestCollision statics dynamic time = foldl' (closestCollision dynamic) Nothing allCollisions
     adjustForSide :: Object -> Collision -> Vector
     adjustForSide obj c
-      | c^.side == Bottom = let (x, y) = c^.vector in (x, y - heightAdjust - epsilon)
-      | c^.side == LeftSide = let (x, y) = c^.vector in (x - widthAdjust - epsilon, y)
+      | c^.side == Bottom = let (x, y) = c^.vector in (x, y - epsilon)
+      | c^.side == LeftSide = let (x, y) = c^.vector in (x - epsilon, y)
       | c^.side == Top = let (x, y) = c^.vector in (x, y + epsilon)
       | c^.side == RightSide = let (x, y) = c^.vector in (x + epsilon, y)
-    -- Necessary for the vector based collision algorithm.
-    heightAdjust :: Float
-    heightAdjust = 0
-    widthAdjust :: Float
-    widthAdjust = 0
     epsilon :: Float
     epsilon = 0.1
     speedLensForSide :: Side -> Lens' Object Float
@@ -123,16 +123,6 @@ moveObject obj time = let (offsetX, offsetY) = nextOffset obj time in
 
 nextOffset :: Object -> Time -> Vector
 nextOffset obj time = (obj^.vel.vec.x * time, obj^.vel.vec.y * time)
-
-data Quadrant = Zero | TopRight | BottomRight | TopLeft | BottomLeft
-
-quadrant :: Vector -> Quadrant
-quadrant (x, y)
-  | x == 0 && y == 0 = Zero
-  | x > 0 && y > 0 = TopRight
-  | x > 0 && y < 0 = BottomRight
-  | x < 0 && y > 0 = TopLeft
-  | otherwise = BottomLeft
 
 -- Picks the collision which is closest to the given object
 closestCollision :: Object -> Maybe Collision -> Maybe Collision -> Maybe Collision
@@ -168,10 +158,6 @@ timeIntervalCollision dynamic time static = do
       | otherwise = Just (max a1 b1, min a2 b2)
     overlapX = overlap (dynamicMinX, dynamicMaxX) (left static, right static)
     overlapY = overlap (dynamicMinY, dynamicMaxY) (bottom static, top static)
-    cap :: Float -> Float
-    cap x
-      | x < 0 || x > 1 = 1
-      | otherwise = x
     timeInterval :: Maybe Interval
     timeInterval = do
       (overlapMinX, overlapMaxX) <- overlapX

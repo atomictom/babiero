@@ -23,10 +23,10 @@
 [x] Make a nicer, tile-only map
 [x] Change "grounded" to a collision action
 [x] Garbage collect bullets: collision.
+[x] Add bullet damage.
 [ ] Rate-limit shooting.
 [ ] Add elastic collisions.
 [ ] Add friction on collisions.
-[ ] Add bullet damage.
 [ ] Add a map maker mode
 [ ] Add hookshot.
 [ ] Add bullet ownership.
